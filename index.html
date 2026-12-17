@@ -23,7 +23,9 @@
 :root {
   --bg: #F5F1E9;
   --surface: #FCFBF8;
+  --surface-hover: #FFFFFF;
   --surface-soft: #EFEAE0;
+  --surface-soft-hover: #E6DFD2;
   --border: #E0D9CA;
   --border-strong: #CEC4B0;
   --text: #2F2B25;
@@ -31,7 +33,11 @@
   --faint: #A49C8E;
   --accent: #5C5243;
   --accent-hover: #463E32;
+  --btn-solid-text: #FCFBF8;
+  --btn-disabled-bg: #C9C2B5;
+  --btn-disabled-tx: #F5F1E9;
   --today-ring: #B67D4B;
+  --unsubmitted-blue: #3B6EA5;
 
   --task-unit-h: 62px;
   --task-gap: 8px;
@@ -57,10 +63,69 @@
   --st-part-bg: #E0EFE4;
   --st-part-bd: #C0DEC7;
   --st-part-tx: #365D41;
+  --st-part-open: #F1F7F3;
+
+  --limit-line: #B9AD98;
+  --limit-label: #9A8F7C;
+  --over-line: #C27B4E;
+  --over-text: #A25E34;
+  --toast-bg: rgba(252, 251, 248, 0.94);
+  --modal-backdrop: rgba(40, 35, 28, 0.38);
 
   --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
   --font-serif: "Nanum Myeongjo", "AppleMyungjo", "Batang", Georgia, serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body.dark-mode {
+  color-scheme: dark;
+  --bg: #181818;
+  --surface: #222222;
+  --surface-hover: #2c2c2c;
+  --surface-soft: #2b2b2b;
+  --surface-soft-hover: #363636;
+  --border: #3d3d3d;
+  --border-strong: #545454;
+  --text: #e2e2e2;
+  --muted: #999999;
+  --faint: #777777;
+  --accent: #7a6d5d;
+  --accent-hover: #8f806e;
+  --btn-solid-text: #f5f3ee;
+  --btn-disabled-bg: #3b3b3b;
+  --btn-disabled-tx: #777777;
+  --today-ring: #d0945c;
+  --unsubmitted-blue: #6da3dc;
+
+  --st-inactive-bg: #262626;
+  --st-inactive-bd: #363636;
+  --st-inactive-tx: #6f6f6f;
+
+  --st-active-bg: #252525;
+  --st-active-bd: #484848;
+
+  --st-sub-bg: #392d22;
+  --st-sub-bd: #5c4633;
+  --st-sub-tx: #e6cca8;
+  --st-sub-open: #2b231c;
+  --st-final-bg: #443525;
+  --st-final-bd: #6e543a;
+
+  --st-miss-bg: #1f2b35;
+  --st-miss-bd: #33485c;
+  --st-miss-tx: #8fb6db;
+
+  --st-part-bg: #1f2f24;
+  --st-part-bd: #314f3a;
+  --st-part-tx: #8fc79e;
+  --st-part-open: #1b271f;
+
+  --limit-line: #66615a;
+  --limit-label: #969088;
+  --over-line: #d48959;
+  --over-text: #df9a6d;
+  --toast-bg: rgba(34, 34, 34, 0.94);
+  --modal-backdrop: rgba(0, 0, 0, 0.58);
 }
 
 * {
@@ -77,6 +142,7 @@ html, body {
   font-family: var(--font-sans);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.22s ease, color 0.22s ease;
 }
 
 button, input, textarea, select {
@@ -100,6 +166,13 @@ input[type="text"], input[type="date"], textarea, select {
   color: var(--text);
   outline: none;
   transition: border-color 0.16s ease, background-color 0.16s ease;
+}
+
+body.dark-mode input[type="text"],
+body.dark-mode input[type="date"],
+body.dark-mode textarea,
+body.dark-mode select {
+  background: #2b2b2b;
 }
 
 input[type="text"], input[type="date"], textarea {
@@ -180,7 +253,7 @@ input[readonly] {
 }
 
 .btn-minimal:hover {
-  background: #FFFFFF;
+  background: var(--surface-hover);
 }
 
 .btn-minimal:active {
@@ -194,7 +267,7 @@ input[readonly] {
   background: var(--accent);
   border: 1px solid var(--accent);
   border-radius: 9px;
-  color: #FCFBF8;
+  color: var(--btn-solid-text);
   font-size: 0.94rem;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -210,9 +283,9 @@ input[readonly] {
 }
 
 .btn-solid:disabled {
-  background: #C9C2B5;
-  border-color: #C9C2B5;
-  color: #F5F1E9;
+  background: var(--btn-disabled-bg);
+  border-color: var(--btn-disabled-bg);
+  color: var(--btn-disabled-tx);
   cursor: not-allowed;
 }
 
@@ -229,7 +302,7 @@ input[readonly] {
 }
 
 .btn-ghost:hover {
-  background: #E6DFD2;
+  background: var(--surface-soft-hover);
 }
 
 .btn-text-link {
@@ -308,7 +381,9 @@ input[readonly] {
 .panel-divider {
   border: none;
   border-top: 1px dashed var(--border);
-  margin: 22px 0 20px;
+  width: 48%;
+  max-width: 180px;
+  margin: 22px auto 20px;
 }
 
 .goal-step-group {
@@ -387,12 +462,13 @@ input[readonly] {
   gap: 28px;
 }
 
-/* 상단: 좌측 목표 + 우측 서울 시간 & 남은 시간 */
+/* 상단: 좌측 목표 + 우측 서울 시간 & 남은 시간 & 제출 현황 */
 .goal-section {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 28px 26px;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 
 .top-overview {
@@ -442,14 +518,27 @@ input[readonly] {
 }
 
 .clock-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   text-align: center;
-  gap: 20px;
+  gap: 18px;
   padding-left: 24px;
+}
+
+.clock-panel::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 58%;
+  min-height: 96px;
+  max-height: 165px;
   border-left: 1px dashed var(--border);
+  pointer-events: none;
 }
 
 .clock-now-block {
@@ -498,6 +587,65 @@ input[readonly] {
   font-size: 0.74rem;
   color: var(--faint);
   letter-spacing: 0.01em;
+}
+
+/* 제출 현황 블록 (불필요한 점선 없이 여백으로 구분) */
+.status-panel-block {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.sub-status-grid {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.sub-status-col {
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.sub-status-nick {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.sub-status-list {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.sub-status-row {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.sub-status-val {
+  font-weight: 500;
+}
+
+.sub-status-val.is-submitted {
+  color: var(--muted);
+}
+
+.sub-status-val.is-unsubmitted {
+  color: var(--unsubmitted-blue);
 }
 
 /* 중단: 과제 제출 레이아웃 */
@@ -575,6 +723,10 @@ input[readonly] {
 
 .col-meta.is-online {
   color: #537A5A;
+}
+
+body.dark-mode .col-meta.is-online {
+  color: #79b883;
 }
 
 .revision-banner {
@@ -736,13 +888,13 @@ input[readonly] {
 .task-box.state-submitted .task-body,
 .task-box.state-finalized .task-body {
   background: var(--st-sub-open);
-  border-top: 1px solid rgba(209, 160, 108, 0.32);
+  border-top: 1px solid rgba(209, 160, 108, 0.28);
   padding-top: 14px;
 }
 
 .task-box.state-partial .task-body {
-  background: #F1F7F3;
-  border-top: 1px solid rgba(130, 175, 142, 0.3);
+  background: var(--st-part-open);
+  border-top: 1px solid rgba(130, 175, 142, 0.28);
   padding-top: 14px;
 }
 
@@ -756,7 +908,7 @@ input[readonly] {
 /* 11pt 양쪽 정렬 에디터 + 정밀 가로 한계선 */
 .editor-stage {
   position: relative;
-  background: #FCFBF8;
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 8px;
   overflow: hidden;
@@ -797,7 +949,7 @@ input[readonly] {
   right: 0;
   top: var(--limit-y);
   height: 0;
-  border-top: 1.5px dashed #B9AD98;
+  border-top: 1.5px dashed var(--limit-line);
   z-index: 1;
   pointer-events: none;
   transition: border-color 0.18s ease;
@@ -809,8 +961,8 @@ input[readonly] {
   top: -17px;
   font-family: var(--font-sans);
   font-size: 10.5px;
-  color: #9A8F7C;
-  background: #FCFBF8;
+  color: var(--limit-label);
+  background: var(--surface);
   padding: 0 6px;
 }
 
@@ -833,11 +985,11 @@ input[readonly] {
 
 .editor-stage.is-over .editor-limit-line {
   border-top-style: solid;
-  border-top-color: #C27B4E;
+  border-top-color: var(--over-line);
 }
 
 .editor-stage.is-over .editor-limit-label {
-  color: #A25E34;
+  color: var(--over-text);
 }
 
 .editor-stage.is-over .editor-overflow-shade {
@@ -866,7 +1018,7 @@ input[readonly] {
 }
 
 .page-counter.is-over {
-  color: #A25E34;
+  color: var(--over-text);
 }
 
 .btn-submit-task {
@@ -899,7 +1051,7 @@ input[readonly] {
   gap: 8px;
   padding-bottom: 6px;
   margin-bottom: 10px;
-  border-bottom: 1px dashed var(--border-strong);
+  border-bottom: 1px solid var(--border);
 }
 
 .readonly-seg-title {
@@ -970,7 +1122,8 @@ input[readonly] {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 22px 20px;
+  padding: 22px 20px 18px;
+  transition: background-color 0.22s ease, border-color 0.22s ease;
 }
 
 .cal-layout {
@@ -985,10 +1138,23 @@ input[readonly] {
 }
 
 .cal-right {
+  position: relative;
   padding-left: 24px;
-  border-left: 1px dashed var(--border);
   display: flex;
   flex-direction: column;
+}
+
+.cal-right::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 58%;
+  min-height: 80px;
+  max-height: 165px;
+  border-left: 1px dashed var(--border);
+  pointer-events: none;
 }
 
 .cal-selected-heading {
@@ -1047,11 +1213,11 @@ input[readonly] {
 
 .cal-day {
   position: relative;
-  min-height: 54px;
+  min-height: 58px;
   background: var(--surface-soft);
   border: 1.5px solid transparent;
   border-radius: 8px;
-  padding: 6px 5px;
+  padding: 5px 4px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1095,8 +1261,57 @@ input[readonly] {
   font-weight: 600;
 }
 
+.cal-day.has-color:not(.has-dark-color) .cal-day-num {
+  color: #2F2B25;
+}
+
 .cal-day.has-dark-color .cal-day-num {
   color: #FCFBF8;
+}
+
+/* 날짜 숫자 바로 아래 정중앙 SVG 플러스 버튼 */
+.cal-day-plus {
+  margin-top: 3px;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--btn-solid-text);
+  line-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease, transform 0.1s ease;
+}
+
+.cal-day-plus:active {
+  transform: scale(0.92);
+}
+
+.cal-day-plus svg {
+  display: block;
+  width: 10px;
+  height: 10px;
+}
+
+/* 데스크톱: 마우스 호버 시 + 표시 */
+@media (hover: hover) and (pointer: fine) {
+  .cal-day:hover .cal-day-plus {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* 모바일 모드: 날짜 칸 클릭(선택) 시 + 표시 */
+@media (hover: none), (pointer: coarse), (max-width: 700px) {
+  .cal-day.selected .cal-day-plus {
+    opacity: 1;
+    pointer-events: auto;
+  }
 }
 
 .cal-day-dots {
@@ -1105,45 +1320,15 @@ input[readonly] {
   flex-wrap: wrap;
   justify-content: center;
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 4px;
   width: 100%;
-}
-
-.cal-day.selected .cal-day-dots {
-  justify-content: flex-start;
-  padding-left: 2px;
-  padding-right: 22px;
 }
 
 .cal-day-dots span {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.6);
-}
-
-/* 정중앙 SVG 플러스 버튼 */
-.cal-day-plus {
-  position: absolute;
-  right: 4px;
-  bottom: 4px;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border-radius: 50%;
-  background: var(--accent);
-  color: #FCFBF8;
-  line-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-
-.cal-day-plus svg {
-  display: block;
-  width: 10px;
-  height: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
 }
 
 .cal-plans-list {
@@ -1166,7 +1351,7 @@ input[readonly] {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  border: 1.5px solid rgba(47, 43, 37, 0.25);
+  border: 1.5px solid rgba(128, 128, 128, 0.35);
   padding: 0;
   flex-shrink: 0;
   cursor: pointer;
@@ -1194,6 +1379,276 @@ input[readonly] {
   color: var(--text);
 }
 
+/* ==================== 달력 하단 확장: 추가 과제 지면 ==================== */
+.extra-tasks-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.extra-task-panel {
+  position: relative;
+  margin-top: 24px;
+  padding-top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.extra-task-panel::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 44%;
+  max-width: 240px;
+  border-top: 1px dashed var(--border);
+  pointer-events: none;
+}
+
+.extra-task-head-actions {
+  position: absolute;
+  top: 16px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.extra-task-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  font-size: 0.96rem;
+  color: var(--faint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.extra-task-icon-btn:hover {
+  color: var(--text);
+  background: var(--surface-soft);
+}
+
+.extra-task-confirm-btn {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.extra-task-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 56px;
+  text-align: center;
+}
+
+.extra-task-badge {
+  font-size: 0.72rem;
+  color: var(--faint);
+  letter-spacing: 0.01em;
+}
+
+.extra-task-title-input {
+  max-width: 340px;
+  text-align: center;
+  font-weight: 500;
+  padding: 9px 12px !important;
+  font-size: 0.94rem !important;
+}
+
+.extra-task-deadline-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: 210px;
+}
+
+.extra-task-field-label {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.extra-task-deadline-input {
+  text-align: center;
+  padding: 7px 10px !important;
+  min-height: 38px !important;
+  font-size: 0.86rem !important;
+}
+
+.extra-work-block {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.extra-work-label {
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--muted);
+  text-align: center;
+}
+
+.extra-work-input {
+  min-height: 66px;
+  resize: vertical;
+  font-size: 0.88rem !important;
+  line-height: 1.55;
+  padding: 10px 12px !important;
+}
+
+/* 확정된 추가 과제 상단 텍스트 (글상자 제거) */
+.extra-confirmed-title {
+  font-family: var(--font-serif);
+  font-size: 1.16rem;
+  font-weight: 700;
+  color: var(--text);
+  word-break: keep-all;
+}
+
+.extra-confirmed-deadline {
+  font-size: 0.86rem;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.extra-confirmed-work {
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  color: var(--text);
+  line-height: 1.65;
+  text-align: center;
+  white-space: pre-wrap;
+  word-break: keep-all;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.extra-writers-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.extra-writer-col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.extra-writer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px 5px;
+  border-bottom: 1px solid var(--border);
+}
+
+.extra-writer-nick {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.extra-writer-status {
+  font-size: 0.74rem;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.extra-writer-status.is-unsubmitted {
+  color: var(--unsubmitted-blue);
+}
+
+.extra-writer-textarea {
+  min-height: 240px;
+  resize: vertical;
+  font-family: var(--font-serif);
+  font-size: 11pt !important;
+  line-height: 1.85;
+  padding: 15px 16px !important;
+  text-align: justify;
+  text-justify: inter-character;
+  text-align-last: left;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+
+.extra-writer-readonly {
+  min-height: 240px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 15px 16px;
+  font-family: var(--font-serif);
+  font-size: 11pt;
+  line-height: 1.85;
+  color: var(--text);
+  text-align: justify;
+  text-justify: inter-character;
+  text-align-last: left;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.extra-writer-readonly.is-submitted {
+  background: var(--st-sub-open);
+  border-color: var(--st-sub-bd);
+}
+
+.extra-writer-readonly.is-empty {
+  color: var(--faint);
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.extra-writer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.extra-task-add-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+  padding-top: 4px;
+}
+
+.btn-extra-add {
+  font-size: 0.76rem;
+  color: var(--faint);
+  padding: 4px 10px;
+  transition: color 0.15s ease;
+}
+
+.btn-extra-add:hover {
+  color: var(--text);
+}
+
 /* 커스텀 드래그 스펙트럼 색상 선택기 */
 .color-popover {
   display: none;
@@ -1204,7 +1659,7 @@ input[readonly] {
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   padding: 12px;
-  box-shadow: 0 10px 28px rgba(40, 35, 28, 0.2);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
   flex-direction: column;
   gap: 10px;
   user-select: none;
@@ -1226,7 +1681,7 @@ input[readonly] {
     linear-gradient(to right, #FFFFFF, rgba(255, 255, 255, 0));
   cursor: crosshair;
   touch-action: none;
-  border: 1px solid rgba(47, 43, 37, 0.14);
+  border: 1px solid rgba(128, 128, 128, 0.22);
 }
 
 .cp-sv-thumb {
@@ -1259,7 +1714,7 @@ input[readonly] {
   );
   cursor: ew-resize;
   touch-action: none;
-  border: 1px solid rgba(47, 43, 37, 0.14);
+  border: 1px solid rgba(128, 128, 128, 0.22);
 }
 
 .cp-hue-thumb {
@@ -1293,7 +1748,7 @@ input[readonly] {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  border: 1px solid rgba(47, 43, 37, 0.22);
+  border: 1px solid rgba(128, 128, 128, 0.3);
 }
 
 .cp-hex-label {
@@ -1302,7 +1757,7 @@ input[readonly] {
   color: var(--muted);
 }
 
-/* 앱 하단 동기화 상태 & 글자 버튼 */
+/* 앱 하단 연결 상태 & 글자 버튼 */
 .app-footer {
   display: flex;
   flex-direction: column;
@@ -1368,7 +1823,7 @@ input[readonly] {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(40, 35, 28, 0.38);
+  background: var(--modal-backdrop);
   z-index: 3000;
   align-items: center;
   justify-content: center;
@@ -1409,6 +1864,94 @@ input[readonly] {
   margin-top: 16px;
 }
 
+/* 아카이브 모달 */
+.modal-box.modal-archive-box {
+  max-width: 560px;
+  max-height: 85dvh;
+  text-align: left;
+  gap: 14px;
+  padding: 20px 20px 22px;
+}
+
+.archive-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.archive-modal-body {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-right: 2px;
+}
+
+.archive-nick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0;
+}
+
+.archive-nick-btn {
+  width: 100%;
+  padding: 16px 18px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--text);
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.archive-nick-btn:hover:not(:disabled) {
+  background: var(--surface-soft-hover);
+  border-color: var(--accent);
+}
+
+.archive-nick-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.archive-nick-count {
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.archive-empty {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 0.84rem;
+  color: var(--faint);
+}
+
+.archive-task-work {
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 8px 11px;
+  margin-bottom: 12px;
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
+
+.archive-task-work-label {
+  font-size: 0.72rem;
+  color: var(--faint);
+  margin-bottom: 3px;
+}
+
 .modal-title {
   font-size: 0.98rem;
   font-weight: 600;
@@ -1433,7 +1976,7 @@ input[readonly] {
 
 .modal-error {
   font-size: 0.78rem;
-  color: #9E5434;
+  color: #c86d49;
   min-height: 1.1em;
 }
 
@@ -1470,7 +2013,7 @@ input[readonly] {
 }
 
 .cred-row-box:hover {
-  background: #E8E1D4;
+  background: var(--surface-soft-hover);
 }
 
 /* 폭죽 & 축하 문구 */
@@ -1490,7 +2033,7 @@ input[readonly] {
   top: 42%;
   transform: translate(-50%, -50%) scale(0.96);
   z-index: 5001;
-  background: rgba(252, 251, 248, 0.94);
+  background: var(--toast-bg);
   border: 1px solid var(--border-strong);
   border-radius: 12px;
   padding: 18px 28px;
@@ -1543,7 +2086,17 @@ input[readonly] {
   }
   .clock-panel {
     padding-left: 0;
-    padding-top: 20px;
+    padding-top: 22px;
+  }
+  .clock-panel::before {
+    left: 50%;
+    top: 0;
+    transform: translateX(-50%);
+    width: 44%;
+    max-width: 200px;
+    height: 0;
+    min-height: 0;
+    max-height: none;
     border-left: none;
     border-top: 1px dashed var(--border);
   }
@@ -1557,7 +2110,9 @@ input[readonly] {
   }
   .cal-right {
     padding-left: 0;
-    border-left: none;
+  }
+  .cal-right::before {
+    display: none;
   }
   .cal-selected-heading,
   .cal-plans-empty {
@@ -1567,8 +2122,15 @@ input[readonly] {
     margin-top: 14px;
   }
   .cal-day {
-    min-height: 48px;
-    padding: 4px;
+    min-height: 54px;
+    padding: 4px 3px;
+  }
+  .extra-task-top {
+    padding: 0 42px;
+  }
+  .extra-writers-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
   }
 }
 </style>
@@ -1629,7 +2191,7 @@ input[readonly] {
       <button type="button" id="btn-add-goal-step-2" class="btn-add-step" aria-label="두 번째 항목 추가">+</button>
     </div>
 
-<div class="field-group">
+    <div class="field-group">
       <label class="field-label">마감 날짜</label>
       <div class="deadline-select-row">
         <select id="create-deadline-day" aria-label="마감 요일"></select>
@@ -1678,7 +2240,7 @@ input[readonly] {
 <section id="view-app" class="view">
   <div class="app-shell">
 
-    <!-- 상단: 왼쪽 목표 / 오른쪽 현재 한국(서울) 시간 및 남은 시간 -->
+    <!-- 상단: 왼쪽 목표 / 오른쪽 현재 한국(서울) 시간, 남은 시간, 제출 현황 -->
     <section class="goal-section">
       <div class="top-overview">
         <div id="goal-display" class="goal-display"></div>
@@ -1690,6 +2252,10 @@ input[readonly] {
           <div class="remaining-block">
             <div id="deadline-remaining" class="remaining-time">0d 0h 0m</div>
             <div class="remaining-label">남은 시간</div>
+          </div>
+          <div class="status-panel-block">
+            <div class="clock-label">제출 현황</div>
+            <div id="submission-status-grid" class="sub-status-grid"></div>
           </div>
         </div>
       </div>
@@ -1722,7 +2288,7 @@ input[readonly] {
       </div>
     </section>
 
-    <!-- 하단: 달력 레이아웃 (PC 좌/우 2분할, 모바일 상/하 배치) -->
+    <!-- 하단: 달력 레이아웃 + 추가 과제 확장 지면 -->
     <section class="cal-section">
       <div class="cal-layout">
         <div class="cal-left">
@@ -1739,21 +2305,29 @@ input[readonly] {
           <div id="cal-plans-empty" class="cal-plans-empty">날짜 칸의 + 버튼으로 계획을 추가하세요.</div>
         </div>
       </div>
+
+      <!-- 과제 추가 확장 영역 -->
+      <div id="extra-tasks-container" class="extra-tasks-container"></div>
+      <div id="extra-task-add-wrap" class="extra-task-add-wrap">
+        <button type="button" id="btn-add-extra-task" class="btn-extra-add">과제 추가</button>
+      </div>
     </section>
 
-    <!-- 하단 아래: 동기화 상태 & 글자 버튼 -->
+    <!-- 하단 아래: 연결 상태 & 글자 버튼 -->
     <footer class="app-footer">
       <div class="sync-status-line">
         <span id="sync-dot" class="sync-dot"></span>
-        <span id="sync-status-text">동기화 준비 중</span>
+        <span id="sync-status-text">연결 대기</span>
         <span id="footer-copy-msg" class="footer-copy-msg"></span>
       </div>
       <div class="footer-links">
-        <button type="button" id="btn-show-creds" class="btn-text-link">방 번호 확인</button>
+        <button type="button" id="btn-show-creds" class="btn-text-link">방 번호</button>
         <span class="footer-sep">·</span>
         <button type="button" id="btn-edit-goal" class="btn-text-link">목표 추가</button>
         <span class="footer-sep">·</span>
-        <button type="button" id="btn-force-sync" class="btn-text-link">동기화</button>
+        <button type="button" id="btn-toggle-dark" class="btn-text-link">다크</button>
+        <span class="footer-sep">·</span>
+        <button type="button" id="btn-open-archive" class="btn-text-link">아카이브</button>
         <span class="footer-sep">·</span>
         <button type="button" id="btn-open-backup" class="btn-text-link">백업</button>
         <span class="footer-sep">·</span>
@@ -1797,7 +2371,7 @@ input[readonly] {
 
 <div id="modal-creds" class="modal-overlay">
   <div class="modal-box" onclick="event.stopPropagation()">
-    <div class="modal-title">방 번호 확인</div>
+    <div class="modal-title">방 번호</div>
     <div class="cred-row">
       <span class="cred-row-label">Room Number</span>
       <button type="button" id="creds-room-value" class="cred-row-box" title="클릭하여 복사"></button>
@@ -1814,10 +2388,21 @@ input[readonly] {
   </div>
 </div>
 
+<div id="modal-archive" class="modal-overlay">
+  <div class="modal-box modal-archive-box" onclick="event.stopPropagation()">
+    <div class="archive-modal-head">
+      <button type="button" id="btn-archive-back" class="btn-text-link" style="visibility: hidden;">←</button>
+      <div id="archive-modal-title" class="modal-title">아카이브</div>
+      <button type="button" id="btn-archive-close" class="btn-text-link" aria-label="닫기" style="font-size: 1.05rem;">×</button>
+    </div>
+    <div id="archive-modal-body" class="archive-modal-body"></div>
+  </div>
+</div>
+
 <div id="modal-backup" class="modal-overlay">
   <div class="modal-box" onclick="event.stopPropagation()">
     <div class="modal-title">백업 및 복원</div>
-    <div class="modal-sub">목표, 작성 중인 원고, 제출 기록, 달력 계획을 JSON 파일로 저장하거나 복원할 수 있습니다.</div>
+    <div class="modal-sub">목표, 작성 중인 원고, 제출 기록, 추가 과제, 달력 계획을 JSON 파일로 저장하거나 복원할 수 있습니다.</div>
     <div class="modal-actions">
       <button type="button" id="btn-backup-export" class="btn-solid">내보내기</button>
       <button type="button" id="btn-backup-import" class="btn-ghost">불러오기</button>
@@ -1855,7 +2440,7 @@ input[readonly] {
       <button type="button" id="btn-edit-add-step-2" class="btn-add-step" aria-label="두 번째 항목 추가">+</button>
     </div>
 
-<div class="field-group">
+    <div class="field-group">
       <label class="field-label">마감 날짜</label>
       <div class="deadline-select-row">
         <select id="edit-deadline-day" aria-label="마감 요일"></select>
@@ -1912,6 +2497,7 @@ input[readonly] {
 <canvas id="fireworks-canvas"></canvas>
 <div id="fireworks-toast">이번주도 고생하셨습니다.</div>
 <div id="measure-box" aria-hidden="true"></div>
+
 <script>
 /********************************************************************
  * 1. 상수 및 IndexedDB 스토리지
@@ -1921,6 +2507,7 @@ const STORE_NAME = 'keyval';
 const MAX_MEMBERS = 2;
 const MAX_DEVICES = 8;
 const MAX_SLOTS = 8;
+const MAX_EXTRA_TASKS = 3;
 const CHARS_PER_PAGE = 200;
 const BASE_PAGES = 10;
 const UNLOCK_ALL_WEEKS = false; // 해당 주차만 활성화 (월요일 0시 전환)
@@ -2011,7 +2598,7 @@ async function idbRemove(key) {
 }
 
 /********************************************************************
- * 2. 앱 전역 상태
+ * 2. 앱 전역 상태 & 다크모드 (기기별 로컬 설정)
  ********************************************************************/
 let myDeviceId = '';
 let currentRoomNumber = '';
@@ -2021,6 +2608,7 @@ let currentCryptoKey = null;
 let myNick = '';
 let isInRoom = false;
 let isApplyingRemoteSync = false;
+let isDarkMode = false;
 
 let roomData = {
   createdAt: 0,
@@ -2040,7 +2628,9 @@ let roomData = {
   subMeta: {},
   subText: {},
   chunkFinal: {},
-  calItems: {}
+  calItems: {},
+  extraTasks: {},
+  extraSubs: {}
 };
 
 // UI 전용 상태 (새로고침 시 제출 상자는 자동으로 접힘)
@@ -2053,6 +2643,10 @@ let lockHintKey = null;
 let lockHintTimer = null;
 let calViewDate = new Date();
 let selectedCalDate = '';
+
+// 아카이브 모달 UI 상태
+let archiveSelectedNick = null;
+let archiveOpenTaskId = null;
 
 // 방 만들기 / 목표 수정 입력 상태
 let createSteps1 = [...DEFAULT_GOAL_TEMPLATE.steps1];
@@ -2082,6 +2676,7 @@ let pendingDeltaQueue = {};
 let highestKnownTimestamp = Date.now();
 let lastLocalEditTimeByKey = {};
 let appliedRenameIds = new Set();
+const recentPacketIds = new Map();
 
 // 전송/접속 상태
 let peerInstance = null;
@@ -2122,6 +2717,37 @@ function getOrCreateDeviceId() {
   return id;
 }
 
+function applyDarkMode(enabled) {
+  isDarkMode = Boolean(enabled);
+  document.body.classList.toggle('dark-mode', isDarkMode);
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isDarkMode ? '#181818' : '#F5F1E9');
+  const btn = document.getElementById('btn-toggle-dark');
+  if (btn) btn.textContent = isDarkMode ? '라이트' : '다크';
+}
+
+function toggleDarkMode() {
+  applyDarkMode(!isDarkMode);
+  try { localStorage.setItem('ntd_dark_mode', isDarkMode ? '1' : '0'); } catch (_) {}
+  idbSet('dark_mode', isDarkMode);
+  if (isInRoom && typeof renderCalendar === 'function') {
+    renderCalendar(false);
+  }
+}
+
+async function loadDarkModePref() {
+  let saved = null;
+  try {
+    const ls = localStorage.getItem('ntd_dark_mode');
+    if (ls === '1' || ls === '0') saved = ls === '1';
+  } catch (_) {}
+  if (saved === null) {
+    const idbVal = await idbGet('dark_mode');
+    if (typeof idbVal === 'boolean') saved = idbVal;
+  }
+  applyDarkMode(Boolean(saved));
+}
+
 function getDefaultRoomData() {
   return {
     createdAt: Date.now(),
@@ -2141,7 +2767,9 @@ function getDefaultRoomData() {
     subMeta: {},
     subText: {},
     chunkFinal: {},
-    calItems: {}
+    calItems: {},
+    extraTasks: {},
+    extraSubs: {}
   };
 }
 
@@ -2164,7 +2792,7 @@ function normalizeGoal(raw) {
     steps2 = g.steps.length > 1 ? g.steps.slice(1).map((s) => String(s || '')) : [''];
   }
 
-const deadlineDay = clampInt(g.deadlineDay, 0, 6, 0);
+  const deadlineDay = clampInt(g.deadlineDay, 0, 6, 0);
   const deadlineHour = clampInt(g.deadlineHour, 0, 24, 24);
   const deadlineMin = deadlineHour === 24 ? 0 : clampInt(g.deadlineMin, 0, 59, 0);
   const startDate = (typeof g.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.startDate))
@@ -2196,6 +2824,9 @@ function ensureUserBuckets(nick) {
   if (!roomData.subMeta[nick]) roomData.subMeta[nick] = {};
   if (!roomData.subText[nick]) roomData.subText[nick] = {};
   if (!roomData.chunkFinal[nick]) roomData.chunkFinal[nick] = { 0: false, 1: false, 2: false };
+  if (!roomData.extraTasks || typeof roomData.extraTasks !== 'object') roomData.extraTasks = {};
+  if (!roomData.extraSubs || typeof roomData.extraSubs !== 'object') roomData.extraSubs = {};
+  if (!roomData.extraSubs[nick]) roomData.extraSubs[nick] = {};
 }
 
 function getOpponentNick() {
@@ -2300,6 +2931,12 @@ function addDaysStr(dateStr, days) {
   return formatDateStr(d);
 }
 
+function formatKoreanDateLabel(dateStr) {
+  if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return '날짜 미지정';
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return `${y}년 ${m}월 ${d}일`;
+}
+
 function getUpcomingWeekdayStr(targetWeekday = 0, targetHour = 24, targetMin = 0, base = new Date()) {
   const t = getSeoulTimeParts(base);
   const d = new Date(t.year, t.month - 1, t.day);
@@ -2350,6 +2987,61 @@ function getWeekDeadlineLabel(week) {
     || (g.startDate ? getWeek1DeadlineFromStart(g.startDate, g.deadlineDay) : getUpcomingWeekdayStr(g.deadlineDay, g.deadlineHour, g.deadlineMin));
   const d = parseDateStr(addDaysStr(base, (week - 1) * 7));
   return `${d.getMonth() + 1}월 ${d.getDate()}일까지`;
+}
+
+// 추가 과제 확정/만료 판정 (v 확정 전에는 로컬 임시 상태, 확정 후 마감 날짜 + 3일 경과 시 자동 아카이브)
+function isExtraTaskConfirmed(task) {
+  return Boolean(task && task.confirmed !== false);
+}
+
+function isExtraTaskExpired(task) {
+  if (!task || !isExtraTaskConfirmed(task) || !task.deadline || !/^\d{4}-\d{2}-\d{2}$/.test(task.deadline)) return false;
+  return getSeoulTodayStr() > addDaysStr(task.deadline, 3);
+}
+
+function getActiveExtraTasks() {
+  return Object.values(roomData.extraTasks || {})
+    .filter((t) => t && !t.deleted && !t.archived && !isExtraTaskExpired(t))
+    .sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+}
+
+function getConfirmedActiveExtraTasks() {
+  return getActiveExtraTasks().filter(isExtraTaskConfirmed);
+}
+
+function getArchivedExtraTasks() {
+  return Object.values(roomData.extraTasks || {})
+    .filter((t) => t && !t.deleted && isExtraTaskConfirmed(t) && (t.archived || isExtraTaskExpired(t)))
+    .sort((a, b) => {
+      const dlCmp = String(b.deadline || '').localeCompare(String(a.deadline || ''));
+      if (dlCmp !== 0) return dlCmp;
+      return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0);
+    });
+}
+
+function getExtraTaskLabelByIndex(idx) {
+  return idx === 0 ? '추가 과제' : `추가 과제 ${idx + 1}`;
+}
+
+function archiveExpiredExtraTasks(shouldRender = true) {
+  if (!isInRoom || !roomData.extraTasks) return false;
+  let changed = false;
+  Object.values(roomData.extraTasks).forEach((task) => {
+    if (!task || task.deleted || task.archived || !isExtraTaskConfirmed(task)) return;
+    if (isExtraTaskExpired(task)) {
+      task.archived = true;
+      markUpdatedAndSync(makeExtraTaskKey(task.id), { ...task });
+      changed = true;
+    }
+  });
+  if (changed && shouldRender) {
+    renderExtraTasks(false);
+    renderSubmissionStatus();
+    if (document.getElementById('modal-archive').classList.contains('open')) {
+      renderArchiveModal();
+    }
+  }
+  return changed;
 }
 
 // 시작 날짜 전이면 0주차(전체 대기), 시작 후에는 일요일 자정(월요일 00:00 KST) 경계로 1~13주차 계산
@@ -2408,7 +3100,10 @@ function syncCurrentWeekByDate(shouldRender = true) {
 
   if (changed) {
     schedulePersist();
-    if (shouldRender) renderAssignments();
+    if (shouldRender) {
+      renderAssignments();
+      renderSubmissionStatus();
+    }
   }
   return changed;
 }
@@ -2617,7 +3312,7 @@ function showChunkConfirm(title, msg, sub = '') {
 // 폭죽 애니메이션 + 완료 문구
 let fwAnimId = null;
 let fwToastTimer = null;
-function launchFireworks() {
+function launchFireworks(customText = '이번주도 고생하셨습니다.') {
   const canvas = document.getElementById('fireworks-canvas');
   const toast = document.getElementById('fireworks-toast');
   const ctx = canvas && canvas.getContext('2d');
@@ -2631,6 +3326,7 @@ function launchFireworks() {
   canvas.height = window.innerHeight * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   canvas.style.display = 'block';
+  toast.textContent = customText;
   toast.classList.add('show');
 
   const palette = ['#E09A63', '#D47B6A', '#E6BF6A', '#7FB088', '#7FA7C7', '#B992C2', '#E88B9C'];
@@ -2690,7 +3386,7 @@ function launchFireworks() {
 }
 
 /********************************************************************
- * 4. 버전 벡터(Vector Clock) & 3-Way 텍스트 병합 (주간 계획표 엔진)
+ * 4. 버전 벡터(Vector Clock) & 3-Way 텍스트 병합
  ********************************************************************/
 function cloneVC(vc) {
   const out = {};
@@ -3007,6 +3703,9 @@ async function clearStoredRoomData() {
 function makeSubMetaKey(nick, w) { return `sub_meta:${encodeURIComponent(nick)}:${w}`; }
 function makeSubTextKey(nick, w) { return `sub_text:${encodeURIComponent(nick)}:${w}`; }
 function makeChunkFinalKey(nick, c) { return `chunk_final:${encodeURIComponent(nick)}:${c}`; }
+function makeExtraTaskKey(taskId) { return `extra_task:${taskId}`; }
+function makeExtraSubMetaKey(nick, taskId) { return `extra_sub_meta:${encodeURIComponent(nick)}:${taskId}`; }
+function makeExtraSubTextKey(nick, taskId) { return `extra_sub_text:${encodeURIComponent(nick)}:${taskId}`; }
 
 function parseScopedKey(key, prefix) {
   const rest = key.slice(prefix.length);
@@ -3019,16 +3718,62 @@ function parseScopedKey(key, prefix) {
   }
 }
 
+function parseExtraSubKey(key, prefix) {
+  const rest = key.slice(prefix.length);
+  const idx = rest.lastIndexOf(':');
+  if (idx === -1) return null;
+  try {
+    return { nick: decodeURIComponent(rest.slice(0, idx)), taskId: rest.slice(idx + 1) };
+  } catch (_) {
+    return null;
+  }
+}
+
 function isChunkPublic(nick, week) {
   const c = getChunkIndex(week);
   return Boolean(roomData.chunkFinal[nick] && roomData.chunkFinal[nick][c]);
 }
 
+function isExtraSubPublic(nick, taskId) {
+  const task = roomData.extraTasks && roomData.extraTasks[taskId];
+  if (!isExtraTaskConfirmed(task)) return false;
+  return Boolean(
+    roomData.extraSubs &&
+    roomData.extraSubs[nick] &&
+    roomData.extraSubs[nick][taskId] &&
+    roomData.extraSubs[nick][taskId].submitted
+  );
+}
+
+// v 확정 전 추가 과제 관련 키는 동기화 전송에서 전면 제외
+function isUnconfirmedExtraKey(key) {
+  if (key.startsWith('extra_task:')) {
+    const tid = key.slice('extra_task:'.length);
+    const task = roomData.extraTasks && roomData.extraTasks[tid];
+    return Boolean(task && !isExtraTaskConfirmed(task));
+  }
+  if (key.startsWith('extra_sub_meta:') || key.startsWith('extra_sub_text:')) {
+    const prefix = key.startsWith('extra_sub_meta:') ? 'extra_sub_meta:' : 'extra_sub_text:';
+    const parsed = parseExtraSubKey(key, prefix);
+    if (!parsed || !parsed.taskId) return false;
+    const task = roomData.extraTasks && roomData.extraTasks[parsed.taskId];
+    return Boolean(task && !isExtraTaskConfirmed(task));
+  }
+  return false;
+}
+
 function getKeyOwnerIfPrivate(key) {
-  if (!key.startsWith('sub_text:')) return null;
-  const parsed = parseScopedKey(key, 'sub_text:');
-  if (!parsed || !parsed.nick || Number.isNaN(parsed.num)) return null;
-  return isChunkPublic(parsed.nick, parsed.num) ? null : parsed.nick;
+  if (key.startsWith('sub_text:')) {
+    const parsed = parseScopedKey(key, 'sub_text:');
+    if (!parsed || !parsed.nick || Number.isNaN(parsed.num)) return null;
+    return isChunkPublic(parsed.nick, parsed.num) ? null : parsed.nick;
+  }
+  if (key.startsWith('extra_sub_text:')) {
+    const parsed = parseExtraSubKey(key, 'extra_sub_text:');
+    if (!parsed || !parsed.nick || !parsed.taskId) return null;
+    return isExtraSubPublic(parsed.nick, parsed.taskId) ? null : parsed.nick;
+  }
+  return null;
 }
 
 function makeSyncEntry(key, val, ts, isEdit, explicitEmpty, baseVal, vcOverride) {
@@ -3045,6 +3790,10 @@ function makeSyncEntry(key, val, ts, isEdit, explicitEmpty, baseVal, vcOverride)
 
 function markUpdatedAndSync(key, value, options = {}) {
   if (isApplyingRemoteSync || !isInRoom) return;
+  if (isUnconfirmedExtraKey(key)) {
+    schedulePersist();
+    return;
+  }
   const isEdit = options.isEdit !== undefined ? Boolean(options.isEdit) : true;
   const explicitEmpty = options.explicitEmpty !== undefined ? Boolean(options.explicitEmpty) : false;
 
@@ -3109,6 +3858,13 @@ function applyNickRenameLocal(oldNick, newNick, renameId = '') {
     };
     delete roomData.chunkFinal[from];
   }
+  if (roomData.extraSubs && roomData.extraSubs[from]) {
+    roomData.extraSubs[to] = { ...(roomData.extraSubs[to] || {}), ...roomData.extraSubs[from] };
+    delete roomData.extraSubs[from];
+  }
+  Object.values(roomData.extraTasks || {}).forEach((t) => {
+    if (t && t.createdBy === from) t.createdBy = to;
+  });
   ensureUserBuckets(to);
 
   for (let w = 1; w <= 12; w++) {
@@ -3135,6 +3891,20 @@ function applyNickRenameLocal(oldNick, newNick, renameId = '') {
     migrateScopedDictKey(localStateStore, ok, nk);
     migrateScopedDictKey(pendingDeltaQueue, ok, nk);
   }
+  Object.keys(roomData.extraTasks || {}).forEach((tid) => {
+    const pairs = [
+      [makeExtraSubMetaKey(from, tid), makeExtraSubMetaKey(to, tid)],
+      [makeExtraSubTextKey(from, tid), makeExtraSubTextKey(to, tid)]
+    ];
+    pairs.forEach(([ok, nk]) => {
+      migrateScopedDictKey(fieldTimestamps, ok, nk);
+      migrateScopedDictKey(fieldVectors, ok, nk);
+      migrateScopedDictKey(syncBaseValues, ok, nk);
+      migrateScopedDictKey(explicitDeleteFlags, ok, nk);
+      migrateScopedDictKey(localStateStore, ok, nk);
+      migrateScopedDictKey(pendingDeltaQueue, ok, nk);
+    });
+  });
 
   presenceMap.forEach((info) => {
     if (info.nick === from) info.nick = to;
@@ -3144,6 +3914,7 @@ function applyNickRenameLocal(oldNick, newNick, renameId = '') {
   });
 
   if (myNick === from) myNick = to;
+  if (archiveSelectedNick === from) archiveSelectedNick = to;
 
   if (!Array.isArray(roomData.nickRenames)) roomData.nickRenames = [];
   if (renameId && !roomData.nickRenames.some((r) => r && r.id === renameId)) {
@@ -3163,6 +3934,7 @@ function purgeMemberData(nick, syncBroadcast = false) {
   delete roomData.subMeta[nick];
   delete roomData.subText[nick];
   delete roomData.chunkFinal[nick];
+  if (roomData.extraSubs) delete roomData.extraSubs[nick];
 
   presenceMap.forEach((info, devId) => {
     if (info.nick === nick) presenceMap.delete(devId);
@@ -3188,6 +3960,12 @@ function purgeMemberData(nick, syncBroadcast = false) {
   for (let c = 0; c < 3; c++) {
     touchDelete(makeChunkFinalKey(nick, c), false);
   }
+  Object.keys(roomData.extraTasks || {}).forEach((tid) => {
+    const task = roomData.extraTasks[tid];
+    if (task && !isExtraTaskConfirmed(task)) return;
+    touchDelete(makeExtraSubMetaKey(nick, tid), null);
+    touchDelete(makeExtraSubTextKey(nick, tid), '');
+  });
 
   if (syncBroadcast) {
     markUpdatedAndSync('meta:members', [...roomData.members]);
@@ -3262,11 +4040,45 @@ function rebuildLocalStateStore(forceBump = false) {
     const k = `cal:${id}`;
     localStateStore[k] = makeSyncEntry(k, item, prep(k), true, Boolean(item.deleted), null);
   });
+
+  // v 확정된 추가 과제만 동기화 저장소에 반영
+  Object.keys(roomData.extraTasks || {}).forEach((tid) => {
+    const task = roomData.extraTasks[tid];
+    const k = makeExtraTaskKey(tid);
+    if (!task || !isExtraTaskConfirmed(task)) {
+      delete localStateStore[k];
+      return;
+    }
+    localStateStore[k] = makeSyncEntry(k, task, prep(k), true, Boolean(task.deleted), null);
+  });
+
+  Object.keys(roomData.extraSubs || {}).forEach((nick) => {
+    const byTask = roomData.extraSubs[nick] || {};
+    Object.keys(byTask).forEach((tid) => {
+      const task = roomData.extraTasks && roomData.extraTasks[tid];
+      if (!isExtraTaskConfirmed(task)) return;
+      const sub = byTask[tid];
+      if (!sub) return;
+      const mk = makeExtraSubMetaKey(nick, tid);
+      const tk = makeExtraSubTextKey(nick, tid);
+      const metaVal = {
+        submitted: Boolean(sub.submitted),
+        submittedAt: Number(sub.submittedAt) || 0,
+        chars: countManuscriptChars(sub.text || '')
+      };
+      const txtVal = String(sub.text || '');
+      localStateStore[mk] = makeSyncEntry(mk, metaVal, prep(mk), true, false, null);
+      if (txtVal || explicitDeleteFlags[tk] || fieldTimestamps[tk]) {
+        localStateStore[tk] = makeSyncEntry(tk, txtVal, prep(tk), true, txtVal.trim() === '' && Boolean(explicitDeleteFlags[tk]), syncBaseValues[tk] ?? txtVal);
+      }
+    });
+  });
 }
 
 function buildFilteredEntries(sourceMap, targetNick) {
   const out = {};
   Object.keys(sourceMap || {}).forEach((key) => {
+    if (isUnconfirmedExtraKey(key)) return;
     const privOwner = getKeyOwnerIfPrivate(key);
     if (privOwner && privOwner !== targetNick) return;
     out[key] = sourceMap[key];
@@ -3279,9 +4091,15 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
   const myDev = getOrCreateDeviceId();
   const sameDevice = Boolean(senderDeviceId && senderDeviceId === myDev);
 
-  // 이름 변경 이력을 가장 먼저 반영해 오프라인 기기도 닉네임 전환 후 안전하게 병합
+  // 이름 변경 이력 및 메타데이터를 먼저 반영해 안전한 병합 보장
   const keys = Object.keys(entriesMap).sort((a, b) => {
-    const rank = (k) => k === 'meta:nick_renames' ? 0 : k.startsWith('meta:') ? 1 : k.startsWith('chunk_final:') ? 2 : k.startsWith('sub_meta:') ? 3 : 4;
+    const rank = (k) => {
+      if (k === 'meta:nick_renames') return 0;
+      if (k.startsWith('meta:')) return 1;
+      if (k.startsWith('chunk_final:') || k.startsWith('extra_task:')) return 2;
+      if (k.startsWith('sub_meta:') || k.startsWith('extra_sub_meta:')) return 3;
+      return 4;
+    };
     return rank(a) - rank(b);
   });
 
@@ -3290,6 +4108,8 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
   let needRenderGoal = false;
   let needRenderAssign = false;
   let needRenderCal = false;
+  let needRenderExtra = false;
+  let needRenderStatus = false;
   const prevActiveWeek = roomData.activeWeek;
 
   isApplyingRemoteSync = true;
@@ -3317,6 +4137,8 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
             if (applyNickRenameLocal(r.from, r.to, r.id)) {
               anyDataChanged = true;
               needRenderAssign = true;
+              needRenderExtra = true;
+              needRenderStatus = true;
             }
           }
         });
@@ -3327,7 +4149,7 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
         return;
       }
 
-// 1. 멤버 목록 병합 (최대 2명)
+      // 1. 멤버 목록 병합 (최대 2명)
       if (key === 'meta:members') {
         if (!Array.isArray(remVal)) return;
         const resolveNick = (n) => {
@@ -3379,6 +4201,8 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
           next.forEach(ensureUserBuckets);
           anyDataChanged = true;
           needRenderAssign = true;
+          needRenderExtra = true;
+          needRenderStatus = true;
           if (JSON.stringify(next) !== JSON.stringify(cleanRem)) {
             const mTs = getNextLogicalTimestamp();
             const mVC = bumpFieldVector(key);
@@ -3393,7 +4217,7 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
         return;
       }
 
-      // 2. 원고 텍스트 (비공개 상태면 본인 닉네임 기기 외 전면 차단)
+      // 2. 본 과제 원고 텍스트 (비공개 상태면 본인 닉네임 기기 외 전면 차단)
       if (key.startsWith('sub_text:')) {
         const parsed = parseScopedKey(key, 'sub_text:');
         if (!parsed || !parsed.nick || parsed.num < 1 || parsed.num > 12) return;
@@ -3440,6 +4264,48 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
         return;
       }
 
+      // 2-b. 추가 과제 원고 텍스트 (제출 전 본인 기기 전용, 제출 후 양측 공개)
+      if (key.startsWith('extra_sub_text:')) {
+        const parsed = parseExtraSubKey(key, 'extra_sub_text:');
+        if (!parsed || !parsed.nick || !parsed.taskId) return;
+        const { nick, taskId } = parsed;
+        if (nick !== myNick && !isExtraSubPublic(nick, taskId)) return;
+        if (senderNick && senderNick !== nick && !isExtraSubPublic(nick, taskId)) return;
+
+        ensureUserBuckets(nick);
+        if (!roomData.extraSubs[nick][taskId]) {
+          roomData.extraSubs[nick][taskId] = { text: '', submitted: false, submittedAt: 0 };
+        }
+        const localStr = roomData.extraSubs[nick][taskId].text || '';
+        const remStr = typeof remVal === 'string' ? remVal : '';
+        const res = threeWayMergeText(key, localStr, remStr, locTs, remTs, remExplicitEmpty, sameDevice, true, remVC);
+        if (res.deferred) return;
+
+        const nextTs = res.isCombined ? getNextLogicalTimestamp() : Math.max(locTs, remTs);
+        fieldTimestamps[key] = nextTs;
+        fieldVectors[key] = res.vc;
+        anyMetaChanged = true;
+
+        if (res.value !== localStr) {
+          roomData.extraSubs[nick][taskId].text = res.value;
+          anyDataChanged = true;
+          if (nick === myNick) {
+            const activeTa = document.querySelector(`.extra-writer-textarea[data-extra-id="${CSS.escape(taskId)}"]`);
+            if (activeTa && document.activeElement !== activeTa) {
+              activeTa.value = res.value;
+            } else if (!activeTa) {
+              needRenderExtra = true;
+            }
+          } else {
+            needRenderExtra = true;
+          }
+        }
+        const entry = makeSyncEntry(key, res.value, nextTs, true, res.value.trim() === '' && Boolean(explicitDeleteFlags[key]), syncBaseValues[key], res.vc);
+        localStateStore[key] = entry;
+        if (res.isCombined && nick === myNick) pendingDeltaQueue[key] = entry;
+        return;
+      }
+
       // 3. 구조화 메타데이터 (버전 벡터 우선)
       if (!isRemoteNewerMeta(key, locTs, remTs, remVC)) return;
       fieldTimestamps[key] = Math.max(locTs, remTs);
@@ -3462,12 +4328,13 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
           anyDataChanged = true;
           needRenderAssign = true;
         }
-} else if (key === 'meta:active_week') {
+      } else if (key === 'meta:active_week') {
         const nw = clampInt(remVal, 0, 13, 1);
         if (roomData.activeWeek !== nw) {
           roomData.activeWeek = nw;
           anyDataChanged = true;
           needRenderAssign = true;
+          needRenderStatus = true;
         }
       } else if (key.startsWith('chunk_final:')) {
         const parsed = parseScopedKey(key, 'chunk_final:');
@@ -3489,6 +4356,7 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
               delete roomData.subMeta[parsed.nick][parsed.num];
               anyDataChanged = true;
               needRenderAssign = true;
+              needRenderStatus = true;
             }
           } else if (typeof remVal === 'object') {
             roomData.subMeta[parsed.nick][parsed.num] = {
@@ -3498,6 +4366,7 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
             };
             anyDataChanged = true;
             needRenderAssign = true;
+            needRenderStatus = true;
           }
         }
       } else if (key.startsWith('cal:') && remVal && typeof remVal === 'object' && remVal.id) {
@@ -3511,20 +4380,66 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
         };
         anyDataChanged = true;
         needRenderCal = true;
+      } else if (key.startsWith('extra_task:') && remVal && typeof remVal === 'object' && remVal.id) {
+        if (remVal.confirmed === false && !remVal.deleted) return;
+        if (!roomData.extraTasks) roomData.extraTasks = {};
+        roomData.extraTasks[remVal.id] = {
+          id: String(remVal.id),
+          title: String(remVal.title || ''),
+          deadline: String(remVal.deadline || ''),
+          work: String(remVal.work || ''),
+          createdAt: Number(remVal.createdAt) || Date.now(),
+          createdBy: String(remVal.createdBy || ''),
+          confirmed: true,
+          archived: Boolean(remVal.archived),
+          deleted: Boolean(remVal.deleted || remExplicitEmpty)
+        };
+        anyDataChanged = true;
+        needRenderExtra = true;
+        needRenderStatus = true;
+      } else if (key.startsWith('extra_sub_meta:')) {
+        const parsed = parseExtraSubKey(key, 'extra_sub_meta:');
+        if (parsed && parsed.nick && parsed.taskId) {
+          ensureUserBuckets(parsed.nick);
+          if (remExplicitEmpty || !remVal) {
+            if (roomData.extraSubs[parsed.nick][parsed.taskId]) {
+              delete roomData.extraSubs[parsed.nick][parsed.taskId];
+              anyDataChanged = true;
+              needRenderExtra = true;
+              needRenderStatus = true;
+            }
+          } else if (typeof remVal === 'object') {
+            const cur = roomData.extraSubs[parsed.nick][parsed.taskId] || { text: '', submitted: false, submittedAt: 0 };
+            roomData.extraSubs[parsed.nick][parsed.taskId] = {
+              text: cur.text || '',
+              submitted: Boolean(remVal.submitted),
+              submittedAt: Number(remVal.submittedAt) || 0
+            };
+            anyDataChanged = true;
+            needRenderExtra = true;
+            needRenderStatus = true;
+          }
+        }
       }
 
       localStateStore[key] = makeSyncEntry(key, remVal, fieldTimestamps[key], true, remExplicitEmpty, null);
     });
-} finally {
+  } finally {
     isApplyingRemoteSync = false;
   }
 
   if (!UNLOCK_ALL_WEEKS) {
-    if (syncCurrentWeekByDate(false)) needRenderAssign = true;
+    if (syncCurrentWeekByDate(false)) { needRenderAssign = true; needRenderStatus = true; }
   } else if (roomData.activeWeek > prevActiveWeek) {
     evaluateExpiredWeeks(myNick, prevActiveWeek, roomData.activeWeek - 1, true);
     if (roomData.activeWeek <= 12) openBoxKeys.add(`me:${roomData.activeWeek}`);
     needRenderAssign = true;
+    needRenderStatus = true;
+  }
+
+  if (archiveExpiredExtraTasks(false)) {
+    needRenderExtra = true;
+    needRenderStatus = true;
   }
 
   if (isInRoom && roomData.members.length === 0 && !rejectPending && entriesMap['meta:members'] && Array.isArray(entriesMap['meta:members'].v) && entriesMap['meta:members'].v.length === 0) {
@@ -3542,12 +4457,19 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
     ensureUserBuckets(myNick);
     markUpdatedAndSync('meta:members', [...roomData.members]);
     needRenderAssign = true;
+    needRenderExtra = true;
+    needRenderStatus = true;
   }
 
   if (anyDataChanged || anyMetaChanged) schedulePersist();
   if (needRenderGoal) { renderGoal(); updateSeoulClock(); }
   if (needRenderAssign) { renderAssignments(); updateSyncStatusUI(); }
   if (needRenderCal) renderCalendar(true);
+  if (needRenderExtra) {
+    renderExtraTasks(true);
+    if (document.getElementById('modal-archive').classList.contains('open')) renderArchiveModal();
+  }
+  if (needRenderStatus || needRenderAssign || needRenderExtra) renderSubmissionStatus();
   if (Object.keys(pendingDeltaQueue).length > 0) scheduleDebouncedDeltaBroadcast();
 }
 
@@ -3575,6 +4497,7 @@ function resetSyncMeta() {
   pendingDeltaQueue = {};
   lastLocalEditTimeByKey = {};
   appliedRenameIds.clear();
+  recentPacketIds.clear();
   presenceMap.clear();
   connMetaMap.clear();
   openBoxKeys.clear();
@@ -3583,12 +4506,27 @@ function resetSyncMeta() {
   isFullRevisionMode = false;
   isEditingMyNick = false;
   lockHintKey = null;
+  archiveSelectedNick = null;
+  archiveOpenTaskId = null;
   if (typeof closeColorPopover === 'function') closeColorPopover();
 }
 
 /********************************************************************
  * 7. 듀얼 하이브리드 P2P 동기화 엔진 (WebRTC PeerJS + MQTT WSS 443)
  ********************************************************************/
+function isDuplicatePacket(pid) {
+  if (!pid) return false;
+  const now = Date.now();
+  if (recentPacketIds.has(pid)) return true;
+  recentPacketIds.set(pid, now);
+  if (recentPacketIds.size > 300) {
+    for (const [k, t] of recentPacketIds) {
+      if (now - t > 45000 || recentPacketIds.size > 240) recentPacketIds.delete(k);
+    }
+  }
+  return false;
+}
+
 function loadExternalScriptOnce(src, checkLoaded) {
   if (checkLoaded()) return Promise.resolve(true);
   return new Promise((resolve) => {
@@ -3630,6 +4568,7 @@ async function flushPendingDeltaQueue() {
   const publicBatch = {};
   const privateByNick = {};
   Object.keys(batch).forEach((k) => {
+    if (isUnconfirmedExtraKey(k)) return;
     const owner = getKeyOwnerIfPrivate(k);
     if (owner) {
       if (!privateByNick[owner]) privateByNick[owner] = {};
@@ -3690,7 +4629,9 @@ async function broadcastFullSyncState(targetDeviceId = null, targetNick = null) 
 
   const myPrivate = {};
   Object.keys(localStateStore).forEach((k) => {
-    if (getKeyOwnerIfPrivate(k) === myNick) myPrivate[k] = localStateStore[k];
+    if (!isUnconfirmedExtraKey(k) && getKeyOwnerIfPrivate(k) === myNick) {
+      myPrivate[k] = localStateStore[k];
+    }
   });
   if (Object.keys(myPrivate).length > 0) {
     await sendEncryptedPacket({
@@ -3706,12 +4647,23 @@ async function broadcastFullSyncState(targetDeviceId = null, targetNick = null) 
 
 async function sendEncryptedPacket(packetObj, targetPeerId = null, onlyNick = null) {
   if (!currentCryptoKey || !currentRoomHash) return;
-  const enc = await encryptSyncPayload(packetObj);
+  const payload = packetObj.pid
+    ? packetObj
+    : { ...packetObj, pid: `${getOrCreateDeviceId()}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}` };
+  const enc = await encryptSyncPayload(payload);
   if (!enc) return;
+
+  // 특정 WebRTC 피어 대상 전송은 해당 연결로만 전송 (MQTT 중복 발행 방지)
+  if (targetPeerId) {
+    const conn = peerConnectionsMap.get(targetPeerId);
+    if (conn && conn.open) {
+      try { conn.send(enc); } catch (_) {}
+    }
+    return;
+  }
 
   peerConnectionsMap.forEach((conn, peerId) => {
     if (!conn || !conn.open) return;
-    if (targetPeerId && peerId !== targetPeerId) return;
     if (onlyNick) {
       const meta = connMetaMap.get(peerId);
       if (!meta || meta.nick !== onlyNick) return;
@@ -3729,9 +4681,14 @@ async function sendEncryptedPacket(packetObj, targetPeerId = null, onlyNick = nu
 
 function pruneStalePresence() {
   const now = Date.now();
+  let removed = false;
   presenceMap.forEach((info, devId) => {
-    if (now - info.lastSeen > 35000) presenceMap.delete(devId);
+    if (now - info.lastSeen > 35000) {
+      presenceMap.delete(devId);
+      removed = true;
+    }
   });
+  return removed;
 }
 
 function getActiveDeviceIds() {
@@ -3756,8 +4713,19 @@ function getDeviceCountForNick(nick) {
   return getOtherDeviceCountForNick(nick) + (isInRoom && myNick === nick ? 1 : 0);
 }
 
+// 서로 다른 닉네임이 연결 중인지 여부
+function hasOtherNickConnected() {
+  if (!isInRoom || !myNick) return false;
+  pruneStalePresence();
+  for (const info of presenceMap.values()) {
+    if (info && info.nick && info.nick !== myNick) return true;
+  }
+  return false;
+}
+
 function recordPeerPresence(devId, nick, joinedAt, fromPeerId) {
-  if (!devId || devId === getOrCreateDeviceId()) return;
+  if (!devId || devId === getOrCreateDeviceId()) return false;
+  const wasKnown = presenceMap.has(devId);
   presenceMap.set(devId, {
     nick: nick || '',
     joinedAt: Number(joinedAt) || 0,
@@ -3772,6 +4740,7 @@ function recordPeerPresence(devId, nick, joinedAt, fromPeerId) {
       enforceMemberRejection('동시 연결 가능한 최대 기기 수(8대)를 초과했습니다.');
     }
   }
+  return !wasKnown;
 }
 
 async function handleIncomingEncryptedPacket(rawStr, fromPeerId = null) {
@@ -3781,6 +4750,12 @@ async function handleIncomingEncryptedPacket(rawStr, fromPeerId = null) {
   const myDev = getOrCreateDeviceId();
   if (packet.sender === myDev) return;
   if (packet.target && packet.target !== myDev) return;
+
+  // 중복 패킷 차단 전에 WebRTC 피어 메타를 먼저 등록 (개인 원고 필터링 보장)
+  if (fromPeerId && packet.sender && packet.nick) {
+    connMetaMap.set(fromPeerId, { deviceId: packet.sender, nick: packet.nick });
+  }
+  if (packet.pid && isDuplicatePacket(packet.pid)) return;
 
   observeRemoteTimestamp(packet.ts);
 
@@ -3809,8 +4784,9 @@ async function handleIncomingEncryptedPacket(rawStr, fromPeerId = null) {
 
   if (!isInRoom) return;
 
+  let isNewlySeenPeer = false;
   if (packet.type !== 'bye' && packet.type !== 'member-leave' && packet.sender && packet.nick) {
-    recordPeerPresence(packet.sender, packet.nick, packet.joinedAt, fromPeerId);
+    isNewlySeenPeer = recordPeerPresence(packet.sender, packet.nick, packet.joinedAt, fromPeerId);
     updateSyncStatusUI();
   }
 
@@ -3841,7 +4817,20 @@ async function handleIncomingEncryptedPacket(rawStr, fromPeerId = null) {
       break;
 
     case 'hello-ack':
+      break;
+
     case 'heartbeat':
+      // 재연결·슬립 복귀 후 새로 감지된 피어에게 누락 동기화 요청
+      if (isNewlySeenPeer && packet.sender) {
+        await sendEncryptedPacket({
+          type: 'request-sync',
+          sender: myDev,
+          nick: myNick,
+          joinedAt: myJoinedAt,
+          target: packet.sender,
+          ts: getNextLogicalTimestamp()
+        });
+      }
       break;
 
     case 'bye':
@@ -3860,6 +4849,9 @@ async function handleIncomingEncryptedPacket(rawStr, fromPeerId = null) {
         rebuildLocalStateStore(false);
         await persistAppState();
         renderAssignments();
+        renderExtraTasks(false);
+        renderSubmissionStatus();
+        if (document.getElementById('modal-archive').classList.contains('open')) renderArchiveModal();
         updateSyncStatusUI();
       }
       break;
@@ -3872,6 +4864,8 @@ async function handleIncomingEncryptedPacket(rawStr, fromPeerId = null) {
         purgeMemberData(leftNick, false);
         await persistAppState();
         renderAssignments();
+        renderExtraTasks(false);
+        renderSubmissionStatus();
         updateSyncStatusUI();
         showFooterNotice(`${leftNick}님이 나갔습니다`);
       }
@@ -4150,22 +5144,16 @@ function updateSyncStatusUI() {
   const text = document.getElementById('sync-status-text');
   if (!dot || !text) return;
 
-  const { webrtcOpen, mqttOpen } = getNetworkConnectedCount();
-  const parts = [];
-  if (myNick) parts.push(`${myNick} ${getDeviceCountForNick(myNick)}대`);
-  const opp = getOpponentNick();
-  if (opp) parts.push(`${opp} ${getDeviceCountForNick(opp)}대`);
-  const detail = parts.length ? ` · ${parts.join(' / ')}` : '';
-
-  if (!currentRoomHash) {
-    dot.className = 'sync-dot';
-    text.textContent = '동기화 대기 중';
-  } else if (webrtcOpen > 0 || mqttOpen > 0) {
+  // 서로 다른 닉네임이 연결되었을 때만 '연결됨', 그 외에는 '연결 대기'
+  if (hasOtherNickConnected()) {
     dot.className = 'sync-dot connected';
-    text.textContent = `동기화 연결됨${detail}`;
-  } else {
+    text.textContent = '연결됨';
+  } else if (currentRoomHash) {
     dot.className = 'sync-dot waiting';
-    text.textContent = `동기화 연결 중${detail}`;
+    text.textContent = '연결 대기';
+  } else {
+    dot.className = 'sync-dot';
+    text.textContent = '연결 대기';
   }
 }
 
@@ -4346,6 +5334,7 @@ function saveGoalFromModal() {
       syncCurrentWeekByDate(false);
     }
     renderAssignments();
+    renderSubmissionStatus();
   }
 
   renderGoal();
@@ -4414,6 +5403,8 @@ async function finishEditMyNick(shouldSave = true) {
   });
 
   renderAssignments();
+  renderExtraTasks(false);
+  renderSubmissionStatus();
   updateSyncStatusUI();
   showFooterNotice('이름이 변경되었습니다');
 }
@@ -4431,7 +5422,7 @@ function exportBackupJson() {
   if (!isInRoom) return;
   const payload = {
     app: 'novel-task-program',
-    version: 1,
+    version: 3,
     exportedAt: new Date().toISOString(),
     myNick,
     roomData
@@ -4463,9 +5454,21 @@ async function handleBackupFileImport(file) {
     closeBackupModal();
     const ok = await showConfirm(
       '백업 파일로 현재 방의 데이터를 복원하시겠습니까?',
-      '현재 방의 목표, 원고, 제출 기록, 달력 계획이 백업 파일의 내용으로 덮어씌워집니다.'
+      '현재 방의 목표, 원고, 제출 기록, 추가 과제, 달력 계획이 백업 파일의 내용으로 덮어씌워집니다.'
     );
     if (!ok) return;
+
+    const normalizedExtraTasks = {};
+    if (src.extraTasks && typeof src.extraTasks === 'object') {
+      Object.keys(src.extraTasks).forEach((tid) => {
+        const t = src.extraTasks[tid];
+        if (!t || typeof t !== 'object') return;
+        normalizedExtraTasks[tid] = {
+          ...t,
+          confirmed: t.confirmed !== false
+        };
+      });
+    }
 
     const restored = {
       ...getDefaultRoomData(),
@@ -4474,11 +5477,13 @@ async function handleBackupFileImport(file) {
       nickRenames: Array.isArray(src.nickRenames) ? src.nickRenames.filter((r) => r && r.id && r.from && r.to) : [],
       goal: normalizeGoal(src.goal),
       week1Deadline: typeof src.week1Deadline === 'string' && src.week1Deadline ? src.week1Deadline : getUpcomingWeekdayStr(0, 24, 0),
-activeWeek: clampInt(src.activeWeek, 0, 13, 1),
+      activeWeek: clampInt(src.activeWeek, 0, 13, 1),
       subMeta: src.subMeta && typeof src.subMeta === 'object' ? src.subMeta : {},
       subText: src.subText && typeof src.subText === 'object' ? src.subText : {},
       chunkFinal: src.chunkFinal && typeof src.chunkFinal === 'object' ? src.chunkFinal : {},
-      calItems: src.calItems && typeof src.calItems === 'object' ? src.calItems : {}
+      calItems: src.calItems && typeof src.calItems === 'object' ? src.calItems : {},
+      extraTasks: normalizedExtraTasks,
+      extraSubs: src.extraSubs && typeof src.extraSubs === 'object' ? src.extraSubs : {}
     };
 
     const backupNick = typeof parsed.myNick === 'string' ? parsed.myNick.trim() : '';
@@ -4502,7 +5507,7 @@ activeWeek: clampInt(src.activeWeek, 0, 13, 1),
     editingWeeks.clear();
     isFullRevisionMode = false;
 
-if (!UNLOCK_ALL_WEEKS) {
+    if (!UNLOCK_ALL_WEEKS) {
       syncCurrentWeekByDate(false);
     } else {
       for (let w = 1; w <= 12; w++) {
@@ -4513,6 +5518,7 @@ if (!UNLOCK_ALL_WEEKS) {
         }
       }
     }
+    archiveExpiredExtraTasks(false);
 
     localStateStore = {};
     pendingDeltaQueue = {};
@@ -4540,7 +5546,7 @@ function openCreateView() {
   createSteps1 = [...DEFAULT_GOAL_TEMPLATE.steps1];
   createSteps2 = [...DEFAULT_GOAL_TEMPLATE.steps2];
   renderGoalStepInputs();
-setDeadlineSelectValues(
+  setDeadlineSelectValues(
     'create-deadline-day',
     'create-deadline-hour',
     'create-deadline-min',
@@ -4673,7 +5679,7 @@ async function enterRoom({ isCreator, roomNumber, password, nick, goal = null, k
   myJoinedAt = Date.now();
   isInRoom = true;
 
-roomData = getDefaultRoomData();
+  roomData = getDefaultRoomData();
   if (isCreator) {
     const g = normalizeGoal(goal);
     roomData.createdAt = Date.now();
@@ -4787,7 +5793,7 @@ async function handleLeaveRoom() {
 }
 
 /********************************************************************
- * 9. 렌더링 (목표 / 시계 / 과제 제출 / 정밀 11pt 가로선 / 달력 / 색상 선택기)
+ * 9. 렌더링 (목표 / 시계 / 제출 현황 / 과제 제출 / 달력 / 추가 과제 / 아카이브)
  ********************************************************************/
 const MEASURE_UNITS = [
   '저녁 공기가 낮게 가라앉은 골목 끝에서 오래된 가로등이 조용히 켜졌다. ',
@@ -4869,8 +5875,10 @@ function refreshAllLimitLines() {
 function renderAll() {
   renderGoal();
   updateSeoulClock();
+  renderSubmissionStatus();
   renderAssignments();
   renderCalendar(false);
+  renderExtraTasks(false);
   updateFooterCreds();
   updateSyncStatusUI();
 }
@@ -4914,6 +5922,63 @@ function renderGoal() {
   html += `<div class="goal-caption">마감 날짜</div>`;
   html += `<div class="goal-value">${escapeHtml(deadlineText)}</div>`;
   el.innerHTML = html;
+}
+
+// 2페이지 상단 제출 현황 (본 과제 + v 확정된 활성 추가 과제 1~3)
+function renderSubmissionStatus() {
+  const grid = document.getElementById('submission-status-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const nicks = [];
+  if (myNick) nicks.push(myNick);
+  const opp = getOpponentNick();
+  if (opp && !nicks.includes(opp)) nicks.push(opp);
+  (roomData.members || []).forEach((m) => {
+    if (m && !nicks.includes(m)) nicks.push(m);
+  });
+
+  if (nicks.length === 0) return;
+
+  const confirmedExtras = getConfirmedActiveExtraTasks();
+  const curWeek = roomData.activeWeek >= 1 && roomData.activeWeek <= 12
+    ? roomData.activeWeek
+    : (roomData.activeWeek > 12 ? 12 : 1);
+
+  nicks.forEach((nick) => {
+    const col = document.createElement('div');
+    col.className = 'sub-status-col';
+
+    const nickEl = document.createElement('div');
+    nickEl.className = 'sub-status-nick';
+    nickEl.textContent = nick;
+    col.appendChild(nickEl);
+
+    const list = document.createElement('div');
+    list.className = 'sub-status-list';
+
+    // 본 과제 제출 여부
+    const mainMeta = roomData.subMeta[nick] && roomData.subMeta[nick][curWeek];
+    const mainSubmitted = Boolean(mainMeta && mainMeta.status === 'submitted');
+    const mainRow = document.createElement('div');
+    mainRow.className = 'sub-status-row';
+    mainRow.innerHTML = `본 과제 <span class="sub-status-val ${mainSubmitted ? 'is-submitted' : 'is-unsubmitted'}">${mainSubmitted ? '제출' : '미제출'}</span>`;
+    list.appendChild(mainRow);
+
+    // 확정된 추가 과제 제출 여부 (확정된 추가 과제가 있을 때만 표시)
+    confirmedExtras.forEach((task, idx) => {
+      const sub = roomData.extraSubs && roomData.extraSubs[nick] && roomData.extraSubs[nick][task.id];
+      const isSub = Boolean(sub && sub.submitted);
+      const label = getExtraTaskLabelByIndex(idx);
+      const row = document.createElement('div');
+      row.className = 'sub-status-row';
+      row.innerHTML = `${escapeHtml(label)} <span class="sub-status-val ${isSub ? 'is-submitted' : 'is-unsubmitted'}">${isSub ? '제출' : '미제출'}</span>`;
+      list.appendChild(row);
+    });
+
+    col.appendChild(list);
+    grid.appendChild(col);
+  });
 }
 
 function formatTarget(n) {
@@ -5663,7 +6728,7 @@ function buildReadonlyBox({ key, nick, isMe, stateClass, title, submsg = '', rig
 
       seg.appendChild(stage);
       seg.appendChild(footer);
-} else {
+    } else {
       const txtEl = document.createElement('div');
       txtEl.className = 'readonly-text';
       txtEl.textContent = txt || '(원고를 불러오는 중입니다)';
@@ -5689,7 +6754,7 @@ function buildReadonlyBox({ key, nick, isMe, stateClass, title, submsg = '', rig
     bar.style.gap = '8px';
     bar.style.marginTop = '16px';
     bar.style.paddingTop = '12px';
-    bar.style.borderTop = '1px dashed var(--st-final-bd)';
+    bar.style.borderTop = '1px solid var(--border)';
 
     if (hasRevisionWeek) {
       const revBtn = document.createElement('button');
@@ -5786,6 +6851,7 @@ async function handleSubmitWeek(week) {
     openBoxKeys.delete(`me:${week}`);
     await persistAppState();
     renderAssignments();
+    renderSubmissionStatus();
     launchFireworks();
     return;
   }
@@ -5798,6 +6864,7 @@ async function handleSubmitWeek(week) {
   openBoxKeys.delete(`me:${week}`);
   await persistAppState();
   renderAssignments();
+  renderSubmissionStatus();
 
   await promptChunkFinalize(chunkIdx);
 }
@@ -5841,6 +6908,7 @@ async function finalizeChunk(nick, chunkIdx, shouldFireworks = false) {
   await persistAppState();
   await flushPendingDeltaQueue();
   renderAssignments();
+  renderSubmissionStatus();
   if (shouldFireworks) launchFireworks();
 }
 
@@ -5898,7 +6966,8 @@ function applyDayCellColor(cell, dayPlans) {
   if (dayPlans.length > 0) {
     const active = (colorPickerState.open && dayPlans.find((p) => p.id === colorPickerState.planId))
       || dayPlans[dayPlans.length - 1];
-    const blended = blendHex(active.color || '#C78A5B', '#EFEAE0', 0.72);
+    const baseHex = isDarkMode ? '#2B2B2B' : '#EFEAE0';
+    const blended = blendHex(active.color || '#C78A5B', baseHex, 0.72);
     cell.style.backgroundColor = blended.hex;
     cell.classList.add('has-color');
     cell.classList.toggle('has-dark-color', isDarkRgb(blended.r, blended.g, blended.b));
@@ -5967,24 +7036,24 @@ function renderCalendar(fromRemote = false) {
     num.textContent = String(day);
     cell.appendChild(num);
 
+    // 숫자 바로 아래 정중앙 + 버튼 (PC: 호버 시 표시, 모바일: 칸 클릭 시 표시)
+    const plus = document.createElement('button');
+    plus.type = 'button';
+    plus.className = 'cal-day-plus';
+    plus.setAttribute('aria-label', '계획 추가');
+    plus.innerHTML = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.25V9.75M2.25 6H9.75" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>';
+    plus.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectedCalDate = dateStr;
+      addCalendarPlan(dateStr);
+    });
+    cell.appendChild(plus);
+
     const dots = document.createElement('div');
     dots.className = 'cal-day-dots';
     cell.appendChild(dots);
 
     applyDayCellColor(cell, getVisiblePlansForDate(dateStr));
-
-    if (dateStr === selectedCalDate) {
-      const plus = document.createElement('button');
-      plus.type = 'button';
-      plus.className = 'cal-day-plus';
-      plus.setAttribute('aria-label', '계획 추가');
-      plus.innerHTML = '<svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 2.25V9.75M2.25 6H9.75" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/></svg>';
-      plus.addEventListener('click', (e) => {
-        e.stopPropagation();
-        addCalendarPlan(dateStr);
-      });
-      cell.appendChild(plus);
-    }
 
     cell.addEventListener('click', () => {
       closeColorPopover();
@@ -6105,6 +7174,551 @@ function addCalendarPlan(dateStr) {
   renderCalendarPlans(item.id);
 }
 
+/* ==================== 달력 하단 확장: 일회성 추가 과제 (v 확정 후 동기화) ==================== */
+function addExtraTask() {
+  if (!isInRoom) return;
+  const active = getActiveExtraTasks();
+  if (active.length >= MAX_EXTRA_TASKS) {
+    showAlert(`추가 과제는 최대 ${MAX_EXTRA_TASKS}개까지 만들 수 있습니다.`);
+    return;
+  }
+
+  const id = 'ext-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+  const task = {
+    id,
+    title: '',
+    deadline: addDaysStr(getSeoulTodayStr(), 7),
+    work: '',
+    createdAt: Date.now(),
+    createdBy: myNick,
+    confirmed: false, // v 버튼을 눌러 확정하기 전까지 동기화하지 않음
+    archived: false,
+    deleted: false
+  };
+  if (!roomData.extraTasks) roomData.extraTasks = {};
+  roomData.extraTasks[id] = task;
+  schedulePersist();
+
+  renderExtraTasks(false);
+
+  setTimeout(() => {
+    const titleInput = document.querySelector(`.extra-task-title-input[data-extra-id="${CSS.escape(id)}"]`);
+    if (titleInput) titleInput.focus();
+  }, 30);
+}
+
+async function confirmExtraTask(taskId) {
+  const task = roomData.extraTasks && roomData.extraTasks[taskId];
+  if (!task || task.deleted || isExtraTaskConfirmed(task)) return;
+
+  if (!String(task.title || '').trim()) {
+    await showAlert('과제 이름을 입력해주세요.');
+    const titleInput = document.querySelector(`.extra-task-title-input[data-extra-id="${CSS.escape(taskId)}"]`);
+    if (titleInput) titleInput.focus();
+    return;
+  }
+
+  if (!String(task.deadline || '').trim()) {
+    await showAlert('마감 날짜를 선택해주세요.');
+    return;
+  }
+
+  task.title = task.title.trim();
+  task.work = String(task.work || '').trim();
+  task.confirmed = true;
+  if (isExtraTaskExpired(task)) {
+    task.archived = true;
+  }
+
+  // 확정 시점에 동기화 시작
+  markUpdatedAndSync(makeExtraTaskKey(taskId), { ...task });
+
+  const myDraft = roomData.extraSubs && roomData.extraSubs[myNick] && roomData.extraSubs[myNick][taskId];
+  if (myDraft && myDraft.text) {
+    markUpdatedAndSync(makeExtraSubTextKey(myNick, taskId), myDraft.text, { isEdit: true, explicitEmpty: false });
+  }
+
+  await persistAppState();
+  await flushPendingDeltaQueue();
+  renderExtraTasks(false);
+  renderSubmissionStatus();
+  showFooterNotice(task.archived ? '마감 후 3일이 지나 아카이브로 이동되었습니다' : '추가 과제가 확정되었습니다');
+}
+
+async function deleteExtraTask(taskId) {
+  const task = roomData.extraTasks && roomData.extraTasks[taskId];
+  if (!task || task.deleted) return;
+
+  const ok = await showConfirm(
+    '이 추가 과제를 삭제하시겠습니까?',
+    '작성하거나 제출한 내용이 모두 삭제되며 복구할 수 없습니다.'
+  );
+  if (!ok) return;
+
+  const wasConfirmed = isExtraTaskConfirmed(task);
+  if (wasConfirmed) {
+    task.deleted = true;
+    markUpdatedAndSync(makeExtraTaskKey(taskId), { ...task }, { isEdit: true, explicitEmpty: true });
+  } else {
+    delete roomData.extraTasks[taskId];
+    if (roomData.extraSubs && roomData.extraSubs[myNick]) {
+      delete roomData.extraSubs[myNick][taskId];
+    }
+  }
+
+  await persistAppState();
+  renderExtraTasks(false);
+  renderSubmissionStatus();
+}
+
+async function submitExtraTask(taskId) {
+  if (!isInRoom || !myNick) return;
+  const task = roomData.extraTasks && roomData.extraTasks[taskId];
+  if (!task || task.deleted) return;
+  if (!isExtraTaskConfirmed(task)) {
+    await showAlert('우측 상단의 v 버튼을 눌러 과제를 먼저 확정해주세요.');
+    return;
+  }
+
+  ensureUserBuckets(myNick);
+  const ta = document.querySelector(`.extra-writer-textarea[data-extra-id="${CSS.escape(taskId)}"]`);
+  const text = ta ? ta.value : ((roomData.extraSubs[myNick][taskId] && roomData.extraSubs[myNick][taskId].text) || '');
+  if (!text.trim()) {
+    await showAlert('내용을 입력한 뒤 제출해주세요.');
+    return;
+  }
+
+  const ok = await showConfirm('추가 과제를 제출하시겠습니까?', '제출한 글은 상대방이 확인할 수 있습니다.');
+  if (!ok) return;
+
+  const sub = {
+    text,
+    submitted: true,
+    submittedAt: Date.now()
+  };
+  roomData.extraSubs[myNick][taskId] = sub;
+
+  markUpdatedAndSync(makeExtraSubMetaKey(myNick, taskId), {
+    submitted: true,
+    submittedAt: sub.submittedAt,
+    chars: countManuscriptChars(text)
+  });
+  markUpdatedAndSync(makeExtraSubTextKey(myNick, taskId), text, { isEdit: true, explicitEmpty: false });
+
+  await persistAppState();
+  await flushPendingDeltaQueue();
+  renderExtraTasks(false);
+  renderSubmissionStatus();
+  launchFireworks('추가 과제 제출을 완료했습니다.');
+}
+
+function renderExtraTasks(fromRemote = false) {
+  const container = document.getElementById('extra-tasks-container');
+  const addWrap = document.getElementById('extra-task-add-wrap');
+  if (!container) return;
+
+  const activeTasks = getActiveExtraTasks();
+  if (addWrap) {
+    addWrap.style.display = activeTasks.length >= MAX_EXTRA_TASKS ? 'none' : 'flex';
+  }
+
+  // 원격 동기화 중 사용자가 추가 과제 내부에서 입력 중이면 포커스 유지하며 상대방 영역만 갱신
+  const activeEl = document.activeElement;
+  if (fromRemote && activeEl && container.contains(activeEl)) {
+    const renderedIds = Array.from(container.querySelectorAll('.extra-task-panel')).map((el) => el.dataset.extraId);
+    const nextIds = activeTasks.map((t) => t.id);
+    if (JSON.stringify(renderedIds) === JSON.stringify(nextIds)) {
+      const opp = getOpponentNick();
+      activeTasks.forEach((task) => {
+        const panel = container.querySelector(`.extra-task-panel[data-extra-id="${CSS.escape(task.id)}"]`);
+        if (!panel) return;
+        const oppSub = opp && roomData.extraSubs[opp] ? roomData.extraSubs[opp][task.id] : null;
+        const oppBox = panel.querySelector('.extra-writer-readonly[data-extra-role="opp"]');
+        const oppStatus = panel.querySelector('.extra-writer-status[data-extra-role="opp"]');
+        if (oppBox) {
+          const isOppSub = Boolean(oppSub && oppSub.submitted);
+          oppBox.className = isOppSub ? 'extra-writer-readonly is-submitted' : 'extra-writer-readonly is-empty';
+          oppBox.textContent = isOppSub
+            ? (oppSub.text || '(내용을 불러오는 중입니다)')
+            : (opp ? '아직 제출하지 않았습니다.' : '상대방이 입장하면 여기에 표시됩니다.');
+        }
+        if (oppStatus) {
+          const isOppSub = Boolean(oppSub && oppSub.submitted);
+          oppStatus.textContent = opp ? (isOppSub ? '제출' : '미제출') : '';
+          oppStatus.className = `extra-writer-status${isOppSub ? '' : ' is-unsubmitted'}`;
+        }
+      });
+      return;
+    }
+  }
+
+  container.innerHTML = '';
+  const opp = getOpponentNick();
+
+  activeTasks.forEach((task, idx) => {
+    ensureUserBuckets(myNick);
+    if (opp) ensureUserBuckets(opp);
+
+    const isConfirmed = isExtraTaskConfirmed(task);
+    const panel = document.createElement('div');
+    panel.className = 'extra-task-panel';
+    panel.dataset.extraId = task.id;
+
+    // 우측 상단 버튼 영역 (확정 전: v, × / 확정 후: ×)
+    const headActions = document.createElement('div');
+    headActions.className = 'extra-task-head-actions';
+
+    if (!isConfirmed) {
+      const confirmBtn = document.createElement('button');
+      confirmBtn.type = 'button';
+      confirmBtn.className = 'extra-task-icon-btn extra-task-confirm-btn';
+      confirmBtn.textContent = 'v';
+      confirmBtn.title = '적용 및 동기화';
+      confirmBtn.setAttribute('aria-label', '추가 과제 적용');
+      confirmBtn.addEventListener('click', () => confirmExtraTask(task.id));
+      headActions.appendChild(confirmBtn);
+    }
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'extra-task-icon-btn';
+    delBtn.textContent = '×';
+    delBtn.setAttribute('aria-label', '추가 과제 삭제');
+    delBtn.addEventListener('click', () => deleteExtraTask(task.id));
+    headActions.appendChild(delBtn);
+
+    panel.appendChild(headActions);
+
+    // 상단 중앙: 과제 이름 + 마감 날짜 + 함께 분석/읽을 작품
+    const top = document.createElement('div');
+    top.className = 'extra-task-top';
+
+    const badge = document.createElement('div');
+    badge.className = 'extra-task-badge';
+    badge.textContent = getExtraTaskLabelByIndex(idx);
+    top.appendChild(badge);
+
+    if (!isConfirmed) {
+      const titleInput = document.createElement('input');
+      titleInput.type = 'text';
+      titleInput.className = 'extra-task-title-input';
+      titleInput.dataset.extraId = task.id;
+      titleInput.placeholder = '과제 이름';
+      titleInput.value = task.title || '';
+      titleInput.addEventListener('input', (e) => {
+        task.title = e.target.value;
+        schedulePersist();
+      });
+      top.appendChild(titleInput);
+
+      const dlWrap = document.createElement('div');
+      dlWrap.className = 'extra-task-deadline-wrap';
+
+      const dlLabel = document.createElement('label');
+      dlLabel.className = 'extra-task-field-label';
+      dlLabel.textContent = '마감 날짜';
+
+      const dlInput = document.createElement('input');
+      dlInput.type = 'date';
+      dlInput.className = 'extra-task-deadline-input';
+      dlInput.dataset.extraId = task.id;
+      dlInput.value = task.deadline || '';
+      dlInput.addEventListener('change', (e) => {
+        task.deadline = e.target.value;
+        schedulePersist();
+      });
+
+      dlWrap.appendChild(dlLabel);
+      dlWrap.appendChild(dlInput);
+      top.appendChild(dlWrap);
+      panel.appendChild(top);
+
+      const workBlock = document.createElement('div');
+      workBlock.className = 'extra-work-block';
+
+      const workLabel = document.createElement('div');
+      workLabel.className = 'extra-work-label';
+      workLabel.textContent = '함께 분석/읽을 작품';
+
+      const workInput = document.createElement('textarea');
+      workInput.className = 'extra-work-input';
+      workInput.dataset.extraId = task.id;
+      workInput.placeholder = '함께 분석하거나 읽을 작품 제목, 작가 등을 적어두세요.';
+      workInput.value = task.work || '';
+      workInput.addEventListener('input', (e) => {
+        task.work = e.target.value;
+        schedulePersist();
+      });
+
+      workBlock.appendChild(workLabel);
+      workBlock.appendChild(workInput);
+      panel.appendChild(workBlock);
+    } else {
+      const titleText = document.createElement('div');
+      titleText.className = 'extra-confirmed-title';
+      titleText.textContent = task.title || getExtraTaskLabelByIndex(idx);
+      top.appendChild(titleText);
+
+      const dlWrap = document.createElement('div');
+      dlWrap.className = 'extra-task-deadline-wrap';
+
+      const dlLabel = document.createElement('div');
+      dlLabel.className = 'extra-task-field-label';
+      dlLabel.textContent = '마감 날짜';
+
+      const dlValue = document.createElement('div');
+      dlValue.className = 'extra-confirmed-deadline';
+      dlValue.textContent = formatKoreanDateLabel(task.deadline);
+
+      dlWrap.appendChild(dlLabel);
+      dlWrap.appendChild(dlValue);
+      top.appendChild(dlWrap);
+      panel.appendChild(top);
+
+      if (task.work && task.work.trim()) {
+        const workBlock = document.createElement('div');
+        workBlock.className = 'extra-work-block';
+
+        const workLabel = document.createElement('div');
+        workLabel.className = 'extra-work-label';
+        workLabel.textContent = '함께 분석/읽을 작품';
+
+        const workText = document.createElement('div');
+        workText.className = 'extra-confirmed-work';
+        workText.textContent = task.work.trim();
+
+        workBlock.appendChild(workLabel);
+        workBlock.appendChild(workText);
+        panel.appendChild(workBlock);
+      }
+    }
+
+    // 좌측: 현재 사용자 / 우측: 상대방
+    const grid = document.createElement('div');
+    grid.className = 'extra-writers-grid';
+
+    // 내 칸 (항상 왼쪽)
+    const mySub = (roomData.extraSubs[myNick] && roomData.extraSubs[myNick][task.id]) || { text: '', submitted: false, submittedAt: 0 };
+    const myCol = document.createElement('div');
+    myCol.className = 'extra-writer-col';
+
+    const myHead = document.createElement('div');
+    myHead.className = 'extra-writer-head';
+    myHead.innerHTML = `<span class="extra-writer-nick">${escapeHtml(myNick)}</span><span class="extra-writer-status${mySub.submitted ? '' : ' is-unsubmitted'}">${mySub.submitted ? '제출' : '미제출'}</span>`;
+    myCol.appendChild(myHead);
+
+    const myTa = document.createElement('textarea');
+    myTa.className = 'extra-writer-textarea';
+    myTa.dataset.extraId = task.id;
+    myTa.placeholder = isConfirmed ? '내용을 작성한 뒤 제출하세요.' : '우측 상단 v 버튼으로 과제를 확정하면 제출 및 동기화가 시작됩니다.';
+    myTa.value = mySub.text || '';
+
+    const myFooter = document.createElement('div');
+    myFooter.className = 'extra-writer-actions';
+
+    const myCounter = document.createElement('span');
+    myCounter.className = 'page-counter';
+    const updateMyCounter = () => {
+      const c = countManuscriptChars(myTa.value);
+      myCounter.textContent = `${(c / CHARS_PER_PAGE).toFixed(1)}매 (${c}자)`;
+    };
+    updateMyCounter();
+
+    const subBtn = document.createElement('button');
+    subBtn.type = 'button';
+    subBtn.className = 'btn-solid btn-submit-task';
+    subBtn.textContent = mySub.submitted ? '다시 제출' : '제출';
+    subBtn.disabled = !isConfirmed || !myTa.value.trim();
+    subBtn.addEventListener('click', () => submitExtraTask(task.id));
+
+    myTa.addEventListener('input', () => {
+      ensureUserBuckets(myNick);
+      if (!roomData.extraSubs[myNick][task.id]) {
+        roomData.extraSubs[myNick][task.id] = { text: '', submitted: false, submittedAt: 0 };
+      }
+      roomData.extraSubs[myNick][task.id].text = myTa.value;
+      if (isConfirmed) {
+        markUpdatedAndSync(makeExtraSubTextKey(myNick, task.id), myTa.value, { isEdit: true, explicitEmpty: myTa.value.trim() === '' });
+      } else {
+        schedulePersist();
+      }
+      subBtn.disabled = !isConfirmed || !myTa.value.trim();
+      updateMyCounter();
+    });
+
+    myFooter.appendChild(myCounter);
+    myFooter.appendChild(subBtn);
+    myCol.appendChild(myTa);
+    myCol.appendChild(myFooter);
+    grid.appendChild(myCol);
+
+    // 상대방 칸 (항상 오른쪽 · 수정 불가 · 드래그 및 복사 허용)
+    const oppSub = opp && roomData.extraSubs[opp] ? roomData.extraSubs[opp][task.id] : null;
+    const isOppSub = Boolean(oppSub && oppSub.submitted);
+
+    const oppCol = document.createElement('div');
+    oppCol.className = 'extra-writer-col';
+
+    const oppHead = document.createElement('div');
+    oppHead.className = 'extra-writer-head';
+    oppHead.innerHTML = `<span class="extra-writer-nick">${escapeHtml(opp || '상대방 대기 중')}</span><span class="extra-writer-status${isOppSub ? '' : ' is-unsubmitted'}" data-extra-role="opp">${opp ? (isOppSub ? '제출' : '미제출') : ''}</span>`;
+    oppCol.appendChild(oppHead);
+
+    const oppBox = document.createElement('div');
+    oppBox.dataset.extraRole = 'opp';
+    oppBox.className = isOppSub ? 'extra-writer-readonly is-submitted' : 'extra-writer-readonly is-empty';
+    oppBox.textContent = isOppSub
+      ? (oppSub.text || '(내용을 불러오는 중입니다)')
+      : (opp ? '아직 제출하지 않았습니다.' : '상대방이 입장하면 여기에 표시됩니다.');
+    oppCol.appendChild(oppBox);
+
+    grid.appendChild(oppCol);
+    panel.appendChild(grid);
+    container.appendChild(panel);
+  });
+}
+
+/* ==================== 아카이브 모달 (지나간 제출 추가 과제 열람) ==================== */
+function openArchiveModal() {
+  archiveExpiredExtraTasks(false);
+  archiveSelectedNick = null;
+  archiveOpenTaskId = null;
+  renderArchiveModal();
+  document.getElementById('modal-archive').classList.add('open');
+}
+
+function closeArchiveModal() {
+  document.getElementById('modal-archive').classList.remove('open');
+}
+
+function getArchivedSubmittedTasksForNick(nick) {
+  if (!nick) return [];
+  const archived = getArchivedExtraTasks();
+  const byTask = (roomData.extraSubs && roomData.extraSubs[nick]) || {};
+  return archived.filter((task) => {
+    const sub = byTask[task.id];
+    return Boolean(sub && sub.submitted);
+  });
+}
+
+function renderArchiveModal() {
+  const titleEl = document.getElementById('archive-modal-title');
+  const backBtn = document.getElementById('btn-archive-back');
+  const bodyEl = document.getElementById('archive-modal-body');
+  if (!titleEl || !backBtn || !bodyEl) return;
+
+  bodyEl.innerHTML = '';
+
+  // 1단계: 위·아래 두 명의 닉네임 선택
+  if (!archiveSelectedNick) {
+    titleEl.textContent = '아카이브';
+    backBtn.style.visibility = 'hidden';
+
+    const list = document.createElement('div');
+    list.className = 'archive-nick-list';
+
+    const opp = getOpponentNick();
+    const slots = [myNick, opp];
+
+    slots.forEach((nick) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'archive-nick-btn';
+      if (!nick) {
+        btn.disabled = true;
+        btn.innerHTML = `<span>상대방 대기 중</span><span class="archive-nick-count"></span>`;
+      } else {
+        const items = getArchivedSubmittedTasksForNick(nick);
+        btn.innerHTML = `<span>${escapeHtml(nick)}</span><span class="archive-nick-count">${items.length}건</span>`;
+        btn.addEventListener('click', () => {
+          archiveSelectedNick = nick;
+          archiveOpenTaskId = null;
+          renderArchiveModal();
+        });
+      }
+      list.appendChild(btn);
+    });
+
+    bodyEl.appendChild(list);
+    return;
+  }
+
+  // 2단계: 선택한 닉네임의 지나간(제출된) 추가 과제 접힌 글상자 목록 (아코디언)
+  titleEl.textContent = `${archiveSelectedNick} · 아카이브`;
+  backBtn.style.visibility = 'visible';
+
+  const items = getArchivedSubmittedTasksForNick(archiveSelectedNick);
+  if (items.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'archive-empty';
+    empty.textContent = '아카이브에 보관된 추가 과제가 없습니다.';
+    bodyEl.appendChild(empty);
+    return;
+  }
+
+  items.forEach((task) => {
+    const sub = roomData.extraSubs[archiveSelectedNick][task.id] || {};
+    const isOpen = archiveOpenTaskId === task.id;
+    const txt = sub.text || '';
+    const pagesStr = `${(countManuscriptChars(txt) / CHARS_PER_PAGE).toFixed(1)}매`;
+
+    const box = document.createElement('div');
+    box.className = `task-box state-finalized${isOpen ? ' is-open' : ''}`;
+
+    const head = document.createElement('div');
+    head.className = 'task-head';
+
+    const left = document.createElement('div');
+    left.className = 'task-head-left';
+
+    const title = document.createElement('div');
+    title.className = 'task-title';
+    title.textContent = formatKoreanDateLabel(task.deadline);
+    left.appendChild(title);
+
+    if (task.title && task.title.trim()) {
+      const submsg = document.createElement('div');
+      submsg.className = 'task-submsg';
+      submsg.textContent = task.title.trim();
+      left.appendChild(submsg);
+    }
+
+    const right = document.createElement('div');
+    right.className = 'task-head-right';
+    right.textContent = pagesStr;
+
+    head.appendChild(left);
+    head.appendChild(right);
+    head.addEventListener('click', () => {
+      archiveOpenTaskId = isOpen ? null : task.id;
+      renderArchiveModal();
+    });
+    box.appendChild(head);
+
+    if (isOpen) {
+      const body = document.createElement('div');
+      body.className = 'task-body';
+
+      if (task.work && task.work.trim()) {
+        const workBox = document.createElement('div');
+        workBox.className = 'archive-task-work';
+        workBox.innerHTML = `<div class="archive-task-work-label">함께 분석/읽을 작품</div><div>${escapeHtml(task.work.trim())}</div>`;
+        body.appendChild(workBox);
+      }
+
+      const txtEl = document.createElement('div');
+      txtEl.className = 'readonly-text';
+      txtEl.textContent = txt || '(제출된 내용이 없습니다)';
+      body.appendChild(txtEl);
+
+      box.appendChild(body);
+    }
+
+    bodyEl.appendChild(box);
+  });
+}
+
+/* ==================== 커스텀 색상 스펙트럼 선택기 ==================== */
 function updateColorPopoverUI() {
   const svBox = document.getElementById('cp-sv-box');
   const svThumb = document.getElementById('cp-sv-thumb');
@@ -6363,7 +7977,7 @@ function bindEvents() {
       roomNumber: document.getElementById('create-room-input').value.trim().toUpperCase(),
       password: document.getElementById('create-pw-input').value.trim()
     };
-pendingJoinGoal = {
+    pendingJoinGoal = {
       main: document.getElementById('goal-main').value.trim(),
       result: document.getElementById('goal-result').value.trim(),
       steps1: createSteps1.map((s) => s.trim()),
@@ -6408,7 +8022,7 @@ pendingJoinGoal = {
   myNickInput.addEventListener('blur', () => {
     if (isEditingMyNick) finishEditMyNick(true);
   });
-myNickInput.addEventListener('keydown', (e) => {
+  myNickInput.addEventListener('keydown', (e) => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -6432,12 +8046,21 @@ myNickInput.addEventListener('keydown', (e) => {
     else if (e.key === 'Escape') closeNickModal(true);
   });
 
-  // 방 번호 확인 모달
+  // 방 번호 모달
   document.getElementById('modal-creds').addEventListener('click', closeCredsModal);
   document.getElementById('btn-creds-close').addEventListener('click', closeCredsModal);
   document.getElementById('creds-room-value').addEventListener('click', () => copyText(currentRoomNumber, '방번호 복사됨', showCredsNotice));
   document.getElementById('creds-pw-value').addEventListener('click', () => copyText(currentPassword, '비밀번호 복사됨', showCredsNotice));
   document.getElementById('btn-creds-copy-all').addEventListener('click', () => copyText(`${currentRoomNumber} | ${currentPassword}`, '통합 복사됨', showCredsNotice));
+
+  // 아카이브 모달
+  document.getElementById('modal-archive').addEventListener('click', closeArchiveModal);
+  document.getElementById('btn-archive-close').addEventListener('click', closeArchiveModal);
+  document.getElementById('btn-archive-back').addEventListener('click', () => {
+    archiveSelectedNick = null;
+    archiveOpenTaskId = null;
+    renderArchiveModal();
+  });
 
   // 백업 모달
   document.getElementById('modal-backup').addEventListener('click', closeBackupModal);
@@ -6499,7 +8122,7 @@ myNickInput.addEventListener('keydown', (e) => {
     if (alertResolver) { const r = alertResolver; alertResolver = null; r(); }
   });
 
-  // 달력 및 색상 스펙트럼
+  // 달력 및 추가 과제, 색상 스펙트럼
   document.getElementById('cal-prev-btn').addEventListener('click', () => {
     closeColorPopover();
     calViewDate.setMonth(calViewDate.getMonth() - 1);
@@ -6510,9 +8133,10 @@ myNickInput.addEventListener('keydown', (e) => {
     calViewDate.setMonth(calViewDate.getMonth() + 1);
     renderCalendar(false);
   });
+  document.getElementById('btn-add-extra-task').addEventListener('click', addExtraTask);
   bindColorPickerEvents();
 
-// 한국(서울) 시간 1초 갱신 및 자정 경과 시 주차 전환·달력 오늘 테두리 자동 갱신
+  // 한국(서울) 시간 1초 갱신 및 자정 경과 시 주차 전환·추가 과제 자동 아카이브·달력 갱신
   updateSeoulClock();
   setInterval(() => {
     if (!isInRoom) return;
@@ -6520,18 +8144,17 @@ myNickInput.addEventListener('keydown', (e) => {
     const nowStr = getSeoulTodayStr();
     if (nowStr !== lastRenderedTodayStr) {
       syncCurrentWeekByDate(true);
+      archiveExpiredExtraTasks(true);
       renderCalendar(true);
+      renderSubmissionStatus();
     }
   }, 1000);
 
   // 하단 글자 버튼
   document.getElementById('btn-show-creds').addEventListener('click', openCredsModal);
   document.getElementById('btn-edit-goal').addEventListener('click', openGoalEditModal);
-  document.getElementById('btn-force-sync').addEventListener('click', async () => {
-    await startDualSyncEngine(currentRoomNumber, currentPassword, { probeOnly: false });
-    setTimeout(() => broadcastFullSyncState(), 500);
-    showFooterNotice('동기화 요청됨');
-  });
+  document.getElementById('btn-toggle-dark').addEventListener('click', toggleDarkMode);
+  document.getElementById('btn-open-archive').addEventListener('click', openArchiveModal);
   document.getElementById('btn-open-backup').addEventListener('click', openBackupModal);
   document.getElementById('btn-leave-room').addEventListener('click', handleLeaveRoom);
 
@@ -6544,7 +8167,7 @@ myNickInput.addEventListener('keydown', (e) => {
     }, 140);
   });
 
-// 백그라운드 전환 / 복귀 시 저장 및 날짜 기준 주차 자동 갱신
+  // 백그라운드 전환 / 복귀 시 저장·동기화 재연결·날짜 기준 자동 갱신
   document.addEventListener('visibilitychange', () => {
     if (!isInRoom) return;
     if (document.visibilityState === 'hidden') {
@@ -6553,6 +8176,22 @@ myNickInput.addEventListener('keydown', (e) => {
     } else if (document.visibilityState === 'visible') {
       updateSeoulClock();
       syncCurrentWeekByDate(true);
+      archiveExpiredExtraTasks(true);
+      renderSubmissionStatus();
+      const { webrtcOpen, mqttOpen } = getNetworkConnectedCount();
+      if (navigator.onLine && webrtcOpen === 0 && mqttOpen === 0 && currentRoomNumber && currentPassword) {
+        startDualSyncEngine(currentRoomNumber, currentPassword, { probeOnly: false });
+      } else {
+        sendEncryptedPacket({
+          type: 'request-sync',
+          sender: getOrCreateDeviceId(),
+          nick: myNick,
+          joinedAt: myJoinedAt,
+          ts: getNextLogicalTimestamp()
+        });
+        flushPendingDeltaQueue();
+      }
+      updateSyncStatusUI();
     }
   });
   window.addEventListener('pagehide', () => {
@@ -6572,6 +8211,7 @@ myNickInput.addEventListener('keydown', (e) => {
 async function initApp() {
   getOrCreateDeviceId();
   await initDB();
+  await loadDarkModePref();
   bindEvents();
 
   let session = await idbGet('session');
@@ -6593,6 +8233,8 @@ async function initApp() {
     roomData = savedRoom ? { ...getDefaultRoomData(), ...savedRoom } : getDefaultRoomData();
     roomData.goal = normalizeGoal(roomData.goal);
     if (!Array.isArray(roomData.nickRenames)) roomData.nickRenames = [];
+    if (!roomData.extraTasks || typeof roomData.extraTasks !== 'object') roomData.extraTasks = {};
+    if (!roomData.extraSubs || typeof roomData.extraSubs !== 'object') roomData.extraSubs = {};
     appliedRenameIds = new Set(roomData.nickRenames.map((r) => r && r.id).filter(Boolean));
 
     fieldTimestamps = (await idbGet('field_timestamps')) || {};
@@ -6610,11 +8252,13 @@ async function initApp() {
     if (!Array.isArray(roomData.members) || roomData.members.length === 0) {
       roomData.members = [myNick];
     }
+    roomData.members.forEach(ensureUserBuckets);
     ensureUserBuckets(myNick);
 
-if (!UNLOCK_ALL_WEEKS) {
+    if (!UNLOCK_ALL_WEEKS) {
       syncCurrentWeekByDate(false);
     }
+    archiveExpiredExtraTasks(false);
 
     // 재실행 시 제출된 글상자는 항상 접힌 상태로 시작, 현재 주차(미제출)만 펼침
     openBoxKeys = new Set();
@@ -6626,7 +8270,7 @@ if (!UNLOCK_ALL_WEEKS) {
           break;
         }
       }
-} else if (roomData.activeWeek >= 1 && roomData.activeWeek <= 12) {
+    } else if (roomData.activeWeek >= 1 && roomData.activeWeek <= 12) {
       const curMeta = roomData.subMeta[myNick] && roomData.subMeta[myNick][roomData.activeWeek];
       if (!curMeta || !curMeta.status || curMeta.status === 'draft') {
         openBoxKeys.add(`me:${roomData.activeWeek}`);

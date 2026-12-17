@@ -90,7 +90,7 @@ button {
   background: transparent;
 }
 
-input[type="text"], textarea, select {
+input[type="text"], input[type="date"], textarea, select {
   width: 100%;
   background: var(--surface);
   border: 1px solid var(--border-strong);
@@ -102,9 +102,14 @@ input[type="text"], textarea, select {
   transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-input[type="text"], textarea {
+input[type="text"], input[type="date"], textarea {
   -webkit-appearance: none;
   appearance: none;
+}
+
+input[type="date"] {
+  min-height: 44px;
+  cursor: pointer;
 }
 
 select {
@@ -112,14 +117,21 @@ select {
   padding: 10px 10px;
 }
 
-select:disabled {
+select:disabled, input[type="date"]:disabled {
   background: var(--surface-soft);
   color: var(--muted);
   cursor: default;
+  opacity: 0.78;
 }
 
-input[type="text"]:focus, textarea:focus, select:focus {
+input[type="text"]:focus, input[type="date"]:focus, textarea:focus, select:focus {
   border-color: var(--accent);
+}
+
+.field-hint {
+  margin-top: 5px;
+  font-size: 0.74rem;
+  color: var(--faint);
 }
 
 input[readonly] {
@@ -505,23 +517,60 @@ input[readonly] {
 
 .assign-col-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
   padding: 0 4px 6px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 2px;
+}
+
+.col-nick-wrap {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
 }
 
 .col-nick {
   font-size: 0.92rem;
   font-weight: 600;
   color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-nick.is-editable {
+  cursor: pointer;
+  border-radius: 5px;
+  padding: 1px 4px;
+  margin-left: -4px;
+  transition: background-color 0.14s ease;
+}
+
+.col-nick.is-editable:hover {
+  background: var(--surface-soft);
+}
+
+.col-nick-input {
+  width: 100%;
+  max-width: 190px;
+  padding: 2px 7px !important;
+  font-size: 0.9rem !important;
+  font-weight: 600;
+  border-radius: 6px !important;
+  border: 1px solid var(--accent) !important;
+  background: var(--surface) !important;
+  line-height: 1.35;
 }
 
 .col-meta {
   font-size: 0.76rem;
   color: var(--faint);
   font-weight: 500;
+  flex-shrink: 0;
 }
 
 .col-meta.is-online {
@@ -704,7 +753,7 @@ input[readonly] {
   opacity: 0.75;
 }
 
-/* 11pt 양쪽 정렬 에디터 + 가로 한계선 */
+/* 11pt 양쪽 정렬 에디터 + 정밀 가로 한계선 */
 .editor-stage {
   position: relative;
   background: #FCFBF8;
@@ -873,6 +922,13 @@ input[readonly] {
   -webkit-user-select: text;
 }
 
+#col-opp-list,
+#col-opp-list .readonly-text {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* 4주 통합 수정 모드 */
 .chunk-edit-card {
   background: var(--surface);
@@ -909,12 +965,44 @@ input[readonly] {
   padding-top: 6px;
 }
 
-/* ==================== 하단: 달력 레이아웃 ==================== */
+/* ==================== 하단: 달력 레이아웃 (PC 좌/우 2분할) ==================== */
 .cal-section {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
   padding: 22px 20px;
+}
+
+.cal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.cal-left, .cal-right {
+  min-width: 0;
+}
+
+.cal-right {
+  padding-left: 24px;
+  border-left: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+}
+
+.cal-selected-heading {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 12px;
+  padding-top: 4px;
+}
+
+.cal-plans-empty {
+  font-size: 0.8rem;
+  color: var(--faint);
+  padding: 8px 2px;
 }
 
 .cal-nav {
@@ -959,7 +1047,7 @@ input[readonly] {
 
 .cal-day {
   position: relative;
-  min-height: 56px;
+  min-height: 54px;
   background: var(--surface-soft);
   border: 1.5px solid transparent;
   border-radius: 8px;
@@ -1062,7 +1150,6 @@ input[readonly] {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin-top: 14px;
 }
 
 .cal-plans-list:empty {
@@ -1422,13 +1509,14 @@ input[readonly] {
   transform: translate(-50%, -50%) scale(1);
 }
 
-/* 11pt 10매 높이 계산용 숨김 측정기 */
+/* 11pt 정밀 높이 계산용 숨김 측정기 */
 #measure-box {
   position: fixed;
   left: -99999px;
   top: 0;
   visibility: hidden;
   pointer-events: none;
+  box-sizing: border-box;
   font-family: var(--font-serif);
   font-size: 11pt;
   line-height: 1.85;
@@ -1462,6 +1550,21 @@ input[readonly] {
   .assign-columns {
     grid-template-columns: 1fr;
     gap: 28px;
+  }
+  .cal-layout {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .cal-right {
+    padding-left: 0;
+    border-left: none;
+  }
+  .cal-selected-heading,
+  .cal-plans-empty {
+    display: none !important;
+  }
+  .cal-plans-list {
+    margin-top: 14px;
   }
   .cal-day {
     min-height: 48px;
@@ -1526,13 +1629,18 @@ input[readonly] {
       <button type="button" id="btn-add-goal-step-2" class="btn-add-step" aria-label="두 번째 항목 추가">+</button>
     </div>
 
-    <div class="field-group">
+<div class="field-group">
       <label class="field-label">마감 날짜</label>
       <div class="deadline-select-row">
         <select id="create-deadline-day" aria-label="마감 요일"></select>
         <select id="create-deadline-hour" aria-label="마감 시"></select>
         <select id="create-deadline-min" aria-label="마감 분"></select>
       </div>
+    </div>
+
+    <div class="field-group">
+      <label class="field-label" for="create-start-date">시작 날짜</label>
+      <input type="date" id="create-start-date" aria-label="시작 날짜">
     </div>
 
     <div class="auth-submit-wrap">
@@ -1592,7 +1700,10 @@ input[readonly] {
       <div class="assign-columns">
         <div class="assign-col">
           <div class="assign-col-head">
-            <span id="my-nick-label" class="col-nick"></span>
+            <div class="col-nick-wrap">
+              <span id="my-nick-label" class="col-nick is-editable" title="클릭하여 이름 변경"></span>
+              <input type="text" id="my-nick-input" class="col-nick-input" maxlength="20" autocomplete="off" spellcheck="false" style="display: none;">
+            </div>
             <span id="my-dev-badge" class="col-meta"></span>
           </div>
           <div id="revision-banner" class="revision-banner">
@@ -1611,15 +1722,23 @@ input[readonly] {
       </div>
     </section>
 
-    <!-- 하단: 달력 레이아웃 -->
+    <!-- 하단: 달력 레이아웃 (PC 좌/우 2분할, 모바일 상/하 배치) -->
     <section class="cal-section">
-      <div class="cal-nav">
-        <button type="button" id="cal-prev-btn" class="cal-nav-btn">&lt;</button>
-        <span id="cal-month-label" class="cal-month-label"></span>
-        <button type="button" id="cal-next-btn" class="cal-nav-btn">&gt;</button>
+      <div class="cal-layout">
+        <div class="cal-left">
+          <div class="cal-nav">
+            <button type="button" id="cal-prev-btn" class="cal-nav-btn">&lt;</button>
+            <span id="cal-month-label" class="cal-month-label"></span>
+            <button type="button" id="cal-next-btn" class="cal-nav-btn">&gt;</button>
+          </div>
+          <div id="cal-grid" class="cal-grid"></div>
+        </div>
+        <div class="cal-right">
+          <div id="cal-selected-heading" class="cal-selected-heading"></div>
+          <div id="cal-plans-list" class="cal-plans-list"></div>
+          <div id="cal-plans-empty" class="cal-plans-empty">날짜 칸의 + 버튼으로 계획을 추가하세요.</div>
+        </div>
       </div>
-      <div id="cal-grid" class="cal-grid"></div>
-      <div id="cal-plans-list" class="cal-plans-list"></div>
     </section>
 
     <!-- 하단 아래: 동기화 상태 & 글자 버튼 -->
@@ -1635,6 +1754,8 @@ input[readonly] {
         <button type="button" id="btn-edit-goal" class="btn-text-link">목표 추가</button>
         <span class="footer-sep">·</span>
         <button type="button" id="btn-force-sync" class="btn-text-link">동기화</button>
+        <span class="footer-sep">·</span>
+        <button type="button" id="btn-open-backup" class="btn-text-link">백업</button>
         <span class="footer-sep">·</span>
         <button type="button" id="btn-leave-room" class="btn-text-link">나가기</button>
       </div>
@@ -1693,6 +1814,21 @@ input[readonly] {
   </div>
 </div>
 
+<div id="modal-backup" class="modal-overlay">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div class="modal-title">백업 및 복원</div>
+    <div class="modal-sub">목표, 작성 중인 원고, 제출 기록, 달력 계획을 JSON 파일로 저장하거나 복원할 수 있습니다.</div>
+    <div class="modal-actions">
+      <button type="button" id="btn-backup-export" class="btn-solid">내보내기</button>
+      <button type="button" id="btn-backup-import" class="btn-ghost">불러오기</button>
+    </div>
+    <input type="file" id="backup-file-input" accept=".json" style="display: none;">
+    <div>
+      <button type="button" id="btn-backup-close" class="btn-text-link">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div id="modal-goal" class="modal-overlay">
   <div class="modal-box modal-goal-box" onclick="event.stopPropagation()">
     <div class="modal-title">목표 추가</div>
@@ -1719,13 +1855,19 @@ input[readonly] {
       <button type="button" id="btn-edit-add-step-2" class="btn-add-step" aria-label="두 번째 항목 추가">+</button>
     </div>
 
-    <div class="field-group" style="margin-bottom: 0;">
+<div class="field-group">
       <label class="field-label">마감 날짜</label>
       <div class="deadline-select-row">
         <select id="edit-deadline-day" aria-label="마감 요일"></select>
         <select id="edit-deadline-hour" aria-label="마감 시"></select>
         <select id="edit-deadline-min" aria-label="마감 분"></select>
       </div>
+    </div>
+
+    <div class="field-group" style="margin-bottom: 0;">
+      <label class="field-label" for="edit-start-date">시작 날짜</label>
+      <input type="date" id="edit-start-date" aria-label="시작 날짜">
+      <div id="edit-start-date-hint" class="field-hint" style="display: none;">작성한 글이 있어 시작 날짜를 변경할 수 없습니다.</div>
     </div>
 
     <div class="modal-actions">
@@ -1781,7 +1923,7 @@ const MAX_DEVICES = 8;
 const MAX_SLOTS = 8;
 const CHARS_PER_PAGE = 200;
 const BASE_PAGES = 10;
-const UNLOCK_ALL_WEEKS = true; // 날짜 제한 해제 상태
+const UNLOCK_ALL_WEEKS = false; // 해당 주차만 활성화 (월요일 0시 전환)
 const WEEKDAY_NAMES = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
 const DEFAULT_GOAL_TEMPLATE = {
   main: '등단',
@@ -1883,6 +2025,7 @@ let isApplyingRemoteSync = false;
 let roomData = {
   createdAt: 0,
   members: [],
+  nickRenames: [],
   goal: {
     main: '',
     result: '',
@@ -1905,6 +2048,7 @@ let openBoxKeys = new Set();
 let editingChunk = null;
 let editingWeeks = new Set();
 let isFullRevisionMode = false;
+let isEditingMyNick = false;
 let lockHintKey = null;
 let lockHintTimer = null;
 let calViewDate = new Date();
@@ -1937,6 +2081,7 @@ let localStateStore = {};
 let pendingDeltaQueue = {};
 let highestKnownTimestamp = Date.now();
 let lastLocalEditTimeByKey = {};
+let appliedRenameIds = new Set();
 
 // 전송/접속 상태
 let peerInstance = null;
@@ -1951,7 +2096,6 @@ let mqttDirectDebounceTimer = null;
 let presenceMap = new Map();
 let syncLibsLoadPromise = null;
 let persistTimer = null;
-let measureCache = new Map();
 let resizeTimer = null;
 let footerMsgTimer = null;
 let credsMsgTimer = null;
@@ -1982,6 +2126,7 @@ function getDefaultRoomData() {
   return {
     createdAt: Date.now(),
     members: [],
+    nickRenames: [],
     goal: {
       main: '',
       result: '',
@@ -2019,9 +2164,12 @@ function normalizeGoal(raw) {
     steps2 = g.steps.length > 1 ? g.steps.slice(1).map((s) => String(s || '')) : [''];
   }
 
-  const deadlineDay = clampInt(g.deadlineDay, 0, 6, 0);
+const deadlineDay = clampInt(g.deadlineDay, 0, 6, 0);
   const deadlineHour = clampInt(g.deadlineHour, 0, 24, 24);
   const deadlineMin = deadlineHour === 24 ? 0 : clampInt(g.deadlineMin, 0, 59, 0);
+  const startDate = (typeof g.startDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(g.startDate))
+    ? g.startDate
+    : '';
 
   return {
     main: String(g.main || ''),
@@ -2030,7 +2178,8 @@ function normalizeGoal(raw) {
     steps2,
     deadlineDay,
     deadlineHour,
-    deadlineMin
+    deadlineMin,
+    startDate
   };
 }
 
@@ -2164,11 +2313,104 @@ function getUpcomingWeekdayStr(targetWeekday = 0, targetHour = 24, targetMin = 0
   return formatDateStr(d);
 }
 
+function getWeek1DeadlineFromStart(startDateStr, targetWeekday = 0) {
+  const baseStr = (typeof startDateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(startDateStr))
+    ? startDateStr
+    : getSeoulTodayStr();
+  const d = parseDateStr(baseStr);
+  const diff = (targetWeekday - d.getDay() + 7) % 7;
+  d.setDate(d.getDate() + diff);
+  return formatDateStr(d);
+}
+
+function hasAnyWrittenText() {
+  const textMap = roomData.subText || {};
+  for (const nick of Object.keys(textMap)) {
+    const byWeek = textMap[nick] || {};
+    for (const w of Object.keys(byWeek)) {
+      if (String(byWeek[w] || '').trim().length > 0) return true;
+    }
+  }
+  const metaMap = roomData.subMeta || {};
+  for (const nick of Object.keys(metaMap)) {
+    const byWeek = metaMap[nick] || {};
+    for (const w of Object.keys(byWeek)) {
+      const m = byWeek[w];
+      if (m && (m.status === 'submitted' || m.status === 'partial' || (Number(m.chars) || 0) > 0)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function getWeekDeadlineLabel(week) {
   const g = normalizeGoal(roomData.goal);
-  const base = roomData.week1Deadline || getUpcomingWeekdayStr(g.deadlineDay, g.deadlineHour, g.deadlineMin);
+  const base = roomData.week1Deadline
+    || (g.startDate ? getWeek1DeadlineFromStart(g.startDate, g.deadlineDay) : getUpcomingWeekdayStr(g.deadlineDay, g.deadlineHour, g.deadlineMin));
   const d = parseDateStr(addDaysStr(base, (week - 1) * 7));
   return `${d.getMonth() + 1}월 ${d.getDate()}일까지`;
+}
+
+// 시작 날짜 전이면 0주차(전체 대기), 시작 후에는 일요일 자정(월요일 00:00 KST) 경계로 1~13주차 계산
+function getCurrentWeekBySeoulDate() {
+  const g = normalizeGoal(roomData.goal);
+  if (g.startDate && getSeoulTodayStr() < g.startDate) {
+    return 0;
+  }
+  const baseStr = roomData.week1Deadline
+    || (g.startDate ? getWeek1DeadlineFromStart(g.startDate, g.deadlineDay) : getUpcomingWeekdayStr(g.deadlineDay, g.deadlineHour, g.deadlineMin));
+  const baseDate = parseDateStr(baseStr);
+  const day = baseDate.getDay(); // 0=일, 1=월 ... 6=토
+  const diffToSun = day === 0 ? 0 : (7 - day);
+  const w1Sun = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + diffToSun);
+
+  const now = getSeoulTimeParts(new Date());
+  const todayUtc = Date.UTC(now.year, now.month - 1, now.day);
+  const w1SunUtc = Date.UTC(w1Sun.getFullYear(), w1Sun.getMonth(), w1Sun.getDate());
+  const diffDays = Math.floor((todayUtc - w1SunUtc) / 86400000);
+
+  if (diffDays <= 0) return 1;
+  return Math.min(13, 1 + Math.ceil(diffDays / 7));
+}
+
+function syncCurrentWeekByDate(shouldRender = true) {
+  if (UNLOCK_ALL_WEEKS || !isInRoom) return false;
+  const computedWeek = getCurrentWeekBySeoulDate();
+  const prevWeek = roomData.activeWeek;
+  let changed = false;
+
+  if (computedWeek !== prevWeek) {
+    roomData.activeWeek = computedWeek;
+    changed = true;
+    if (prevWeek >= 1 && prevWeek <= 12) openBoxKeys.delete(`me:${prevWeek}`);
+    if (computedWeek >= 1 && computedWeek <= 12) {
+      const curMeta = roomData.subMeta[myNick] && roomData.subMeta[myNick][computedWeek];
+      if (!curMeta || !curMeta.status || curMeta.status === 'draft') {
+        openBoxKeys.add(`me:${computedWeek}`);
+      }
+    }
+  }
+
+  // 지난 주차(1 ~ computedWeek - 1) 미처리 과제를 미제출/분량 미달로 자동 판정
+  if (myNick && computedWeek > 1) {
+    ensureUserBuckets(myNick);
+    const needEval = [];
+    for (let w = 1; w < computedWeek && w <= 12; w++) {
+      const m = roomData.subMeta[myNick][w];
+      if (!m || !m.status || m.status === 'draft') needEval.push(w);
+    }
+    if (needEval.length > 0 || computedWeek > prevWeek) {
+      evaluateExpiredWeeks(myNick, 1, Math.min(12, computedWeek - 1), true);
+      changed = true;
+    }
+  }
+
+  if (changed) {
+    schedulePersist();
+    if (shouldRender) renderAssignments();
+  }
+  return changed;
 }
 
 function getWeekTitle(w) {
@@ -2709,7 +2951,7 @@ async function decryptSyncPayload(rawEnvelope) {
 }
 
 /********************************************************************
- * 6. 로컬 저장, 동기화 상태 저장소 및 멤버 데이터 삭제
+ * 6. 로컬 저장, 동기화 상태 저장소, 이름 변경 마이그레이션, 멤버 삭제
  ********************************************************************/
 async function persistSession() {
   if (isInRoom && currentRoomNumber && currentPassword && myNick) {
@@ -2825,6 +3067,95 @@ function markUpdatedAndSync(key, value, options = {}) {
   scheduleDebouncedDeltaBroadcast();
 }
 
+function migrateScopedDictKey(dict, oldKey, newKey) {
+  if (!dict || !Object.prototype.hasOwnProperty.call(dict, oldKey)) return;
+  if (!Object.prototype.hasOwnProperty.call(dict, newKey)) {
+    dict[newKey] = dict[oldKey];
+  }
+  delete dict[oldKey];
+}
+
+// 닉네임 변경 시 로컬 데이터·동기화 키·세션·접속 목록을 일괄 이전
+function applyNickRenameLocal(oldNick, newNick, renameId = '') {
+  const from = String(oldNick || '').trim();
+  const to = String(newNick || '').trim();
+  if (!from || !to || from === to) return false;
+  if (renameId && appliedRenameIds.has(renameId)) return false;
+  if (renameId) appliedRenameIds.add(renameId);
+
+  const otherExists = (roomData.members || []).some((m) => m === to && m !== from);
+  if (otherExists) return false;
+
+  if (Array.isArray(roomData.members)) {
+    const idx = roomData.members.indexOf(from);
+    if (idx >= 0) roomData.members[idx] = to;
+  }
+
+  if (roomData.subMeta[from]) {
+    roomData.subMeta[to] = { ...(roomData.subMeta[to] || {}), ...roomData.subMeta[from] };
+    delete roomData.subMeta[from];
+  }
+  if (roomData.subText[from]) {
+    roomData.subText[to] = { ...(roomData.subText[to] || {}), ...roomData.subText[from] };
+    delete roomData.subText[from];
+  }
+  if (roomData.chunkFinal[from]) {
+    const prev = roomData.chunkFinal[from];
+    const cur = roomData.chunkFinal[to] || { 0: false, 1: false, 2: false };
+    roomData.chunkFinal[to] = {
+      0: Boolean(cur[0] || prev[0]),
+      1: Boolean(cur[1] || prev[1]),
+      2: Boolean(cur[2] || prev[2])
+    };
+    delete roomData.chunkFinal[from];
+  }
+  ensureUserBuckets(to);
+
+  for (let w = 1; w <= 12; w++) {
+    const pairs = [
+      [makeSubMetaKey(from, w), makeSubMetaKey(to, w)],
+      [makeSubTextKey(from, w), makeSubTextKey(to, w)]
+    ];
+    pairs.forEach(([ok, nk]) => {
+      migrateScopedDictKey(fieldTimestamps, ok, nk);
+      migrateScopedDictKey(fieldVectors, ok, nk);
+      migrateScopedDictKey(syncBaseValues, ok, nk);
+      migrateScopedDictKey(explicitDeleteFlags, ok, nk);
+      migrateScopedDictKey(localStateStore, ok, nk);
+      migrateScopedDictKey(pendingDeltaQueue, ok, nk);
+    });
+  }
+  for (let c = 0; c < 3; c++) {
+    const ok = makeChunkFinalKey(from, c);
+    const nk = makeChunkFinalKey(to, c);
+    migrateScopedDictKey(fieldTimestamps, ok, nk);
+    migrateScopedDictKey(fieldVectors, ok, nk);
+    migrateScopedDictKey(syncBaseValues, ok, nk);
+    migrateScopedDictKey(explicitDeleteFlags, ok, nk);
+    migrateScopedDictKey(localStateStore, ok, nk);
+    migrateScopedDictKey(pendingDeltaQueue, ok, nk);
+  }
+
+  presenceMap.forEach((info) => {
+    if (info.nick === from) info.nick = to;
+  });
+  connMetaMap.forEach((meta) => {
+    if (meta.nick === from) meta.nick = to;
+  });
+
+  if (myNick === from) myNick = to;
+
+  if (!Array.isArray(roomData.nickRenames)) roomData.nickRenames = [];
+  if (renameId && !roomData.nickRenames.some((r) => r && r.id === renameId)) {
+    roomData.nickRenames.push({ id: renameId, from, to, ts: Date.now() });
+    if (roomData.nickRenames.length > 20) {
+      roomData.nickRenames = roomData.nickRenames.slice(-20);
+    }
+  }
+
+  return true;
+}
+
 // 특정 닉네임의 과제 데이터와 멤버 등록을 완전히 제거 (마지막 기기 퇴장 시)
 function purgeMemberData(nick, syncBroadcast = false) {
   if (!nick) return;
@@ -2880,6 +3211,9 @@ function rebuildLocalStateStore(forceBump = false) {
   }
   if (roomData.members && roomData.members.length > 0) {
     localStateStore['meta:members'] = makeSyncEntry('meta:members', [...roomData.members], prep('meta:members'), true, false, null);
+  }
+  if (Array.isArray(roomData.nickRenames) && roomData.nickRenames.length > 0) {
+    localStateStore['meta:nick_renames'] = makeSyncEntry('meta:nick_renames', [...roomData.nickRenames], prep('meta:nick_renames'), true, false, null);
   }
   if (roomData.goal) {
     const g = normalizeGoal(roomData.goal);
@@ -2945,8 +3279,9 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
   const myDev = getOrCreateDeviceId();
   const sameDevice = Boolean(senderDeviceId && senderDeviceId === myDev);
 
+  // 이름 변경 이력을 가장 먼저 반영해 오프라인 기기도 닉네임 전환 후 안전하게 병합
   const keys = Object.keys(entriesMap).sort((a, b) => {
-    const rank = (k) => k.startsWith('meta:') ? 0 : k.startsWith('chunk_final:') ? 1 : k.startsWith('sub_meta:') ? 2 : 3;
+    const rank = (k) => k === 'meta:nick_renames' ? 0 : k.startsWith('meta:') ? 1 : k.startsWith('chunk_final:') ? 2 : k.startsWith('sub_meta:') ? 3 : 4;
     return rank(a) - rank(b);
   });
 
@@ -2971,16 +3306,50 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
       const locTs = Number(fieldTimestamps[key]) || 0;
       if (sameDevice && remTs <= locTs && compareVC(fieldVectors[key], remVC) !== -1) return;
 
-      // 1. 멤버 목록 병합 (최대 2명)
+      // 0. 닉네임 변경 이력 병합 및 적용
+      if (key === 'meta:nick_renames') {
+        if (!Array.isArray(remVal)) return;
+        const sorted = [...remVal]
+          .filter((r) => r && r.id && r.from && r.to)
+          .sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+        sorted.forEach((r) => {
+          if (!appliedRenameIds.has(r.id)) {
+            if (applyNickRenameLocal(r.from, r.to, r.id)) {
+              anyDataChanged = true;
+              needRenderAssign = true;
+            }
+          }
+        });
+        fieldTimestamps[key] = Math.max(locTs, remTs);
+        fieldVectors[key] = mergeVC(fieldVectors[key], remVC);
+        anyMetaChanged = true;
+        localStateStore[key] = makeSyncEntry(key, [...(roomData.nickRenames || [])], fieldTimestamps[key], true, false, null);
+        return;
+      }
+
+// 1. 멤버 목록 병합 (최대 2명)
       if (key === 'meta:members') {
         if (!Array.isArray(remVal)) return;
-        const cleanRem = remVal.map((s) => String(s || '').trim()).filter(Boolean);
-        const cleanLoc = (roomData.members || []).map((s) => String(s || '').trim()).filter(Boolean);
+        const resolveNick = (n) => {
+          let cur = String(n || '').trim();
+          const seen = new Set();
+          while (cur && !seen.has(cur)) {
+            seen.add(cur);
+            const found = (roomData.nickRenames || []).find((r) => r && r.from === cur && r.to);
+            if (!found) break;
+            cur = String(found.to).trim();
+          }
+          return cur;
+        };
+        const cleanRem = Array.from(new Set(remVal.map(resolveNick).filter(Boolean)));
+        const cleanLoc = Array.from(new Set((roomData.members || []).map(resolveNick).filter(Boolean)));
         const cmp = (!isEmptyVC(fieldVectors[key]) && !isEmptyVC(remVC)) ? compareVC(fieldVectors[key], remVC) : null;
         let next = [];
 
         if (cmp === -1 && cleanRem.length === 0) {
           next = [];
+        } else if (cmp === 1 && cleanLoc.length > 0) {
+          next = cleanLoc.slice(0, MAX_MEMBERS);
         } else if (cleanRem.length === 0) {
           next = [...cleanLoc];
         } else if (cleanLoc.length === 0) {
@@ -2992,7 +3361,7 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
         } else if (cleanLoc.every((m) => cleanRem.includes(m)) && cleanRem.length >= cleanLoc.length) {
           next = cleanRem.slice(0, MAX_MEMBERS);
         } else if (cleanLoc[0] === cleanRem[0]) {
-          next = (remTs < locTs ? cleanRem : cleanLoc).slice(0, MAX_MEMBERS);
+          next = (remTs >= locTs ? cleanRem : cleanLoc).slice(0, MAX_MEMBERS);
         } else {
           const remCreated = (entriesMap['meta:created_at'] && Number(entriesMap['meta:created_at'].v)) || remTs;
           const locCreated = roomData.createdAt || locTs || Date.now();
@@ -3093,8 +3462,8 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
           anyDataChanged = true;
           needRenderAssign = true;
         }
-      } else if (key === 'meta:active_week') {
-        const nw = Math.max(1, Math.min(13, parseInt(remVal, 10) || 1));
+} else if (key === 'meta:active_week') {
+        const nw = clampInt(remVal, 0, 13, 1);
         if (roomData.activeWeek !== nw) {
           roomData.activeWeek = nw;
           anyDataChanged = true;
@@ -3146,11 +3515,13 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
 
       localStateStore[key] = makeSyncEntry(key, remVal, fieldTimestamps[key], true, remExplicitEmpty, null);
     });
-  } finally {
+} finally {
     isApplyingRemoteSync = false;
   }
 
-  if (roomData.activeWeek > prevActiveWeek) {
+  if (!UNLOCK_ALL_WEEKS) {
+    if (syncCurrentWeekByDate(false)) needRenderAssign = true;
+  } else if (roomData.activeWeek > prevActiveWeek) {
     evaluateExpiredWeeks(myNick, prevActiveWeek, roomData.activeWeek - 1, true);
     if (roomData.activeWeek <= 12) openBoxKeys.add(`me:${roomData.activeWeek}`);
     needRenderAssign = true;
@@ -3175,7 +3546,7 @@ function processIncomingEntries(entriesMap, senderDeviceId, senderNick) {
 
   if (anyDataChanged || anyMetaChanged) schedulePersist();
   if (needRenderGoal) { renderGoal(); updateSeoulClock(); }
-  if (needRenderAssign) { renderAssignments(); updatePresenceBadges(); }
+  if (needRenderAssign) { renderAssignments(); updateSyncStatusUI(); }
   if (needRenderCal) renderCalendar(true);
   if (Object.keys(pendingDeltaQueue).length > 0) scheduleDebouncedDeltaBroadcast();
 }
@@ -3203,12 +3574,14 @@ function resetSyncMeta() {
   localStateStore = {};
   pendingDeltaQueue = {};
   lastLocalEditTimeByKey = {};
+  appliedRenameIds.clear();
   presenceMap.clear();
   connMetaMap.clear();
   openBoxKeys.clear();
   editingChunk = null;
   editingWeeks.clear();
   isFullRevisionMode = false;
+  isEditingMyNick = false;
   lockHintKey = null;
   if (typeof closeColorPopover === 'function') closeColorPopover();
 }
@@ -3479,6 +3852,19 @@ async function handleIncomingEncryptedPacket(rawStr, fromPeerId = null) {
       updateSyncStatusUI();
       break;
 
+    case 'rename-nick': {
+      const from = String(packet.oldNick || '').trim();
+      const to = String(packet.newNick || '').trim();
+      const rid = String(packet.renameId || '');
+      if (from && to && applyNickRenameLocal(from, to, rid)) {
+        rebuildLocalStateStore(false);
+        await persistAppState();
+        renderAssignments();
+        updateSyncStatusUI();
+      }
+      break;
+    }
+
     case 'member-leave': {
       const leftNick = String(packet.nick || '').trim();
       if (packet.sender) presenceMap.delete(packet.sender);
@@ -3747,7 +4133,9 @@ function updatePresenceBadges() {
   const myOnline = Boolean(webrtcOpen > 0 || mqttOpen > 0 || getOtherDeviceCountForNick(myNick) > 0);
   const oppOnline = Boolean(opp && getOtherDeviceCountForNick(opp) > 0);
 
-  myNickEl.textContent = myNick || '';
+  if (!isEditingMyNick) {
+    myNickEl.textContent = myNick || '';
+  }
   myBadgeEl.textContent = myOnline ? '온라인' : '오프라인';
   myBadgeEl.classList.toggle('is-online', myOnline);
 
@@ -3782,7 +4170,7 @@ function updateSyncStatusUI() {
 }
 
 /********************************************************************
- * 8. 방 만들기 / 참가 / 목표 수정 / 마감 요일·시간 선택 / 나가기
+ * 8. 방 만들기 / 참가 / 목표 수정 / 이름 변경 / 백업 / 나가기
  ********************************************************************/
 function initDeadlineSelects(dayId, hourId, minId) {
   const dayEl = document.getElementById(dayId);
@@ -3891,6 +4279,18 @@ function openGoalEditModal() {
   editGoalSteps2 = g.steps2.length ? [...g.steps2] : [''];
   renderEditGoalStepInputs();
   setDeadlineSelectValues('edit-deadline-day', 'edit-deadline-hour', 'edit-deadline-min', g.deadlineDay, g.deadlineHour, g.deadlineMin);
+
+  const startEl = document.getElementById('edit-start-date');
+  const hintEl = document.getElementById('edit-start-date-hint');
+  const locked = hasAnyWrittenText();
+  if (startEl) {
+    startEl.value = g.startDate || getSeoulTodayStr();
+    startEl.disabled = locked;
+  }
+  if (hintEl) {
+    hintEl.style.display = locked ? 'block' : 'none';
+  }
+
   document.getElementById('modal-goal').classList.add('open');
 }
 
@@ -3901,6 +4301,12 @@ function closeGoalEditModal() {
 function saveGoalFromModal() {
   const prevGoal = normalizeGoal(roomData.goal);
   const dl = readDeadlineSelectValues('edit-deadline-day', 'edit-deadline-hour', 'edit-deadline-min');
+  const locked = hasAnyWrittenText();
+  const startEl = document.getElementById('edit-start-date');
+  const nextStartDate = locked
+    ? (prevGoal.startDate || getSeoulTodayStr())
+    : ((startEl && startEl.value) || prevGoal.startDate || getSeoulTodayStr());
+
   const nextGoal = normalizeGoal({
     main: document.getElementById('edit-goal-main').value.trim(),
     result: document.getElementById('edit-goal-result').value.trim(),
@@ -3908,18 +4314,37 @@ function saveGoalFromModal() {
     steps2: editGoalSteps2.map((s) => s.trim()),
     deadlineDay: dl.deadlineDay,
     deadlineHour: dl.deadlineHour,
-    deadlineMin: dl.deadlineMin
+    deadlineMin: dl.deadlineMin,
+    startDate: nextStartDate
   });
   roomData.goal = nextGoal;
   markUpdatedAndSync('meta:goal', nextGoal);
 
-  if (
+  const startChanged = !locked && prevGoal.startDate !== nextGoal.startDate;
+  const deadlineChanged =
     prevGoal.deadlineDay !== nextGoal.deadlineDay ||
     prevGoal.deadlineHour !== nextGoal.deadlineHour ||
-    prevGoal.deadlineMin !== nextGoal.deadlineMin
-  ) {
-    roomData.week1Deadline = getUpcomingWeekdayStr(nextGoal.deadlineDay, nextGoal.deadlineHour, nextGoal.deadlineMin);
+    prevGoal.deadlineMin !== nextGoal.deadlineMin;
+
+  if (startChanged) {
+    ensureUserBuckets(myNick);
+    for (let w = 1; w <= 12; w++) {
+      const m = roomData.subMeta[myNick][w];
+      if (m && m.status === 'missed') {
+        delete roomData.subMeta[myNick][w];
+        markUpdatedAndSync(makeSubMetaKey(myNick, w), null, { isEdit: true, explicitEmpty: true });
+      }
+    }
+  }
+
+  if (startChanged || deadlineChanged) {
+    roomData.week1Deadline = nextGoal.startDate
+      ? getWeek1DeadlineFromStart(nextGoal.startDate, nextGoal.deadlineDay)
+      : getUpcomingWeekdayStr(nextGoal.deadlineDay, nextGoal.deadlineHour, nextGoal.deadlineMin);
     markUpdatedAndSync('meta:week1_deadline', roomData.week1Deadline);
+    if (!UNLOCK_ALL_WEEKS) {
+      syncCurrentWeekByDate(false);
+    }
     renderAssignments();
   }
 
@@ -3927,6 +4352,180 @@ function saveGoalFromModal() {
   updateSeoulClock();
   closeGoalEditModal();
   showFooterNotice('목표가 반영되었습니다');
+}
+
+/* ---------- 2페이지 내 이름 인라인 변경 (클릭 -> 입력 -> 배경 클릭/엔터 저장) ---------- */
+function startEditMyNick() {
+  if (!isInRoom || isEditingMyNick) return;
+  const labelEl = document.getElementById('my-nick-label');
+  const inputEl = document.getElementById('my-nick-input');
+  if (!labelEl || !inputEl) return;
+
+  isEditingMyNick = true;
+  labelEl.style.display = 'none';
+  inputEl.value = myNick || '';
+  inputEl.style.display = 'block';
+  inputEl.focus();
+  inputEl.select();
+}
+
+async function finishEditMyNick(shouldSave = true) {
+  if (!isEditingMyNick) return;
+  const labelEl = document.getElementById('my-nick-label');
+  const inputEl = document.getElementById('my-nick-input');
+  isEditingMyNick = false;
+
+  const rawNext = inputEl ? inputEl.value.trim() : '';
+  if (inputEl) inputEl.style.display = 'none';
+  if (labelEl) labelEl.style.display = '';
+
+  if (!shouldSave || !rawNext || rawNext === myNick) {
+    if (labelEl) labelEl.textContent = myNick || '';
+    return;
+  }
+
+  const opp = getOpponentNick();
+  if (opp && rawNext === opp) {
+    if (labelEl) labelEl.textContent = myNick || '';
+    await showAlert('상대방과 같은 이름은 사용할 수 없습니다.');
+    return;
+  }
+
+  const oldNick = myNick;
+  const renameId = 'rn-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  if (!applyNickRenameLocal(oldNick, rawNext, renameId)) {
+    if (labelEl) labelEl.textContent = myNick || '';
+    return;
+  }
+
+  rebuildLocalStateStore(false);
+  markUpdatedAndSync('meta:nick_renames', [...(roomData.nickRenames || [])]);
+  markUpdatedAndSync('meta:members', [...roomData.members]);
+  await persistAppState();
+
+  await sendEncryptedPacket({
+    type: 'rename-nick',
+    sender: getOrCreateDeviceId(),
+    nick: myNick,
+    oldNick,
+    newNick: myNick,
+    renameId,
+    ts: getNextLogicalTimestamp()
+  });
+
+  renderAssignments();
+  updateSyncStatusUI();
+  showFooterNotice('이름이 변경되었습니다');
+}
+
+/* ---------- 백업 내보내기 및 복원 ---------- */
+function openBackupModal() {
+  document.getElementById('modal-backup').classList.add('open');
+}
+
+function closeBackupModal() {
+  document.getElementById('modal-backup').classList.remove('open');
+}
+
+function exportBackupJson() {
+  if (!isInRoom) return;
+  const payload = {
+    app: 'novel-task-program',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    myNick,
+    roomData
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `과제제출_백업_${getSeoulTodayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  closeBackupModal();
+  showFooterNotice('백업 파일을 저장했습니다');
+}
+
+async function handleBackupFileImport(file) {
+  if (!file || !isInRoom) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const src = parsed && parsed.roomData && typeof parsed.roomData === 'object' ? parsed.roomData : null;
+    if (!src) {
+      await showAlert('올바른 과제 제출 백업 파일(JSON)이 아닙니다.');
+      return;
+    }
+
+    closeBackupModal();
+    const ok = await showConfirm(
+      '백업 파일로 현재 방의 데이터를 복원하시겠습니까?',
+      '현재 방의 목표, 원고, 제출 기록, 달력 계획이 백업 파일의 내용으로 덮어씌워집니다.'
+    );
+    if (!ok) return;
+
+    const restored = {
+      ...getDefaultRoomData(),
+      createdAt: Number(src.createdAt) || roomData.createdAt || Date.now(),
+      members: Array.isArray(src.members) ? src.members.map((m) => String(m || '').trim()).filter(Boolean).slice(0, MAX_MEMBERS) : [],
+      nickRenames: Array.isArray(src.nickRenames) ? src.nickRenames.filter((r) => r && r.id && r.from && r.to) : [],
+      goal: normalizeGoal(src.goal),
+      week1Deadline: typeof src.week1Deadline === 'string' && src.week1Deadline ? src.week1Deadline : getUpcomingWeekdayStr(0, 24, 0),
+activeWeek: clampInt(src.activeWeek, 0, 13, 1),
+      subMeta: src.subMeta && typeof src.subMeta === 'object' ? src.subMeta : {},
+      subText: src.subText && typeof src.subText === 'object' ? src.subText : {},
+      chunkFinal: src.chunkFinal && typeof src.chunkFinal === 'object' ? src.chunkFinal : {},
+      calItems: src.calItems && typeof src.calItems === 'object' ? src.calItems : {}
+    };
+
+    const backupNick = typeof parsed.myNick === 'string' ? parsed.myNick.trim() : '';
+    if (!restored.members.includes(myNick)) {
+      if (backupNick && restored.members.includes(backupNick)) {
+        myNick = backupNick;
+      } else if (restored.members.length < MAX_MEMBERS) {
+        restored.members.push(myNick);
+      } else if (restored.members.length > 0) {
+        myNick = restored.members[0];
+      }
+    }
+
+    roomData = restored;
+    roomData.members.forEach(ensureUserBuckets);
+    ensureUserBuckets(myNick);
+
+    appliedRenameIds = new Set((roomData.nickRenames || []).map((r) => r.id));
+    openBoxKeys = new Set();
+    editingChunk = null;
+    editingWeeks.clear();
+    isFullRevisionMode = false;
+
+if (!UNLOCK_ALL_WEEKS) {
+      syncCurrentWeekByDate(false);
+    } else {
+      for (let w = 1; w <= 12; w++) {
+        const m = roomData.subMeta[myNick] && roomData.subMeta[myNick][w];
+        if (!m || !m.status || m.status === 'draft') {
+          openBoxKeys.add(`me:${w}`);
+          break;
+        }
+      }
+    }
+
+    localStateStore = {};
+    pendingDeltaQueue = {};
+    syncBaseValues = {};
+    explicitDeleteFlags = {};
+    rebuildLocalStateStore(true);
+    await persistAppState();
+    renderAll();
+    await broadcastFullSyncState();
+    showFooterNotice('백업 데이터를 복원했습니다');
+  } catch (_) {
+    await showAlert('백업 파일을 읽을 수 없습니다. 파일 형식을 확인해주세요.');
+  }
 }
 
 function regenerateCreateCreds() {
@@ -3941,7 +4540,7 @@ function openCreateView() {
   createSteps1 = [...DEFAULT_GOAL_TEMPLATE.steps1];
   createSteps2 = [...DEFAULT_GOAL_TEMPLATE.steps2];
   renderGoalStepInputs();
-  setDeadlineSelectValues(
+setDeadlineSelectValues(
     'create-deadline-day',
     'create-deadline-hour',
     'create-deadline-min',
@@ -3949,6 +4548,8 @@ function openCreateView() {
     DEFAULT_GOAL_TEMPLATE.deadlineHour,
     DEFAULT_GOAL_TEMPLATE.deadlineMin
   );
+  const startEl = document.getElementById('create-start-date');
+  if (startEl) startEl.value = getSeoulTodayStr();
   showView('view-create');
 }
 
@@ -4072,14 +4673,16 @@ async function enterRoom({ isCreator, roomNumber, password, nick, goal = null, k
   myJoinedAt = Date.now();
   isInRoom = true;
 
-  roomData = getDefaultRoomData();
+roomData = getDefaultRoomData();
   if (isCreator) {
     const g = normalizeGoal(goal);
     roomData.createdAt = Date.now();
     roomData.members = [nick];
     roomData.goal = g;
-    roomData.week1Deadline = getUpcomingWeekdayStr(g.deadlineDay, g.deadlineHour, g.deadlineMin);
-    roomData.activeWeek = 1;
+    roomData.week1Deadline = g.startDate
+      ? getWeek1DeadlineFromStart(g.startDate, g.deadlineDay)
+      : getUpcomingWeekdayStr(g.deadlineDay, g.deadlineHour, g.deadlineMin);
+    roomData.activeWeek = UNLOCK_ALL_WEEKS ? 1 : getCurrentWeekBySeoulDate();
     ensureUserBuckets(nick);
     rebuildLocalStateStore(true);
   } else {
@@ -4100,7 +4703,15 @@ async function enterRoom({ isCreator, roomNumber, password, nick, goal = null, k
 
   probeState.active = false;
   openBoxKeys = new Set();
-  if (roomData.activeWeek <= 12) openBoxKeys.add(`me:${roomData.activeWeek}`);
+  if (!UNLOCK_ALL_WEEKS) {
+    syncCurrentWeekByDate(false);
+  }
+  if (roomData.activeWeek >= 1 && roomData.activeWeek <= 12) {
+    const curMeta = roomData.subMeta[myNick] && roomData.subMeta[myNick][roomData.activeWeek];
+    if (!curMeta || !curMeta.status || curMeta.status === 'draft') {
+      openBoxKeys.add(`me:${roomData.activeWeek}`);
+    }
+  }
   const t = getSeoulTimeParts(new Date());
   calViewDate = new Date(t.year, t.month - 1, 1);
   selectedCalDate = getSeoulTodayStr();
@@ -4176,7 +4787,7 @@ async function handleLeaveRoom() {
 }
 
 /********************************************************************
- * 9. 렌더링 (목표 / 시계 / 과제 제출 / 11pt 가로선 / 달력 / 색상 선택기)
+ * 9. 렌더링 (목표 / 시계 / 과제 제출 / 정밀 11pt 가로선 / 달력 / 색상 선택기)
  ********************************************************************/
 const MEASURE_UNITS = [
   '저녁 공기가 낮게 가라앉은 골목 끝에서 오래된 가로등이 조용히 켜졌다. ',
@@ -4199,6 +4810,60 @@ function buildMeasureText(charCount) {
     i += 1;
   }
   return out;
+}
+
+function sliceToManuscriptChars(text, maxChars) {
+  const src = String(text || '');
+  const limit = Math.max(0, Math.round(maxChars));
+  if (limit === 0) return '';
+  let count = 0;
+  let i = 0;
+  for (; i < src.length; i++) {
+    const ch = src[i];
+    if (ch !== '\n' && ch !== '\r') {
+      count += 1;
+      if (count === limit) {
+        i += 1;
+        break;
+      }
+    }
+  }
+  return src.slice(0, i);
+}
+
+// 실제 입력한 글·줄바꿈을 기준으로 목표 매수(200자×매수) 끝 지점을 정확히 측정
+function measureLimitHeightForText(widthPx, targetChars, actualText = '') {
+  const w = Math.max(120, Math.round(widthPx));
+  const tc = Math.max(200, Math.round(targetChars));
+  const box = document.getElementById('measure-box');
+  if (!box) return Math.round((tc / 2000) * 520);
+
+  const raw = String(actualText || '').replace(/\r\n?/g, '\n');
+  const actualChars = countManuscriptChars(raw);
+  const sample = actualChars >= tc
+    ? sliceToManuscriptChars(raw, tc)
+    : raw + buildMeasureText(tc - actualChars);
+
+  box.style.width = `${w}px`;
+  box.textContent = sample;
+  return Math.max(140, Math.ceil(box.scrollHeight) + 2);
+}
+
+function updateStageLimitLine(stageEl, editorEl, targetChars) {
+  if (!stageEl || !targetChars) return;
+  const w = (editorEl && editorEl.clientWidth) || stageEl.clientWidth;
+  if (w <= 40) return;
+  const text = editorEl ? getEditorPlainText(editorEl) : '';
+  const h = measureLimitHeightForText(w, targetChars, text);
+  stageEl.style.setProperty('--limit-y', `${h}px`);
+}
+
+function refreshAllLimitLines() {
+  document.querySelectorAll('.editor-stage[data-target-chars]').forEach((stage) => {
+    const tc = parseInt(stage.dataset.targetChars, 10) || (BASE_PAGES * CHARS_PER_PAGE);
+    const editor = stage.querySelector('.editor-body');
+    updateStageLimitLine(stage, editor, tc);
+  });
 }
 
 function renderAll() {
@@ -4225,7 +4890,7 @@ function renderGoal() {
     html += `<div class="goal-caption">목표</div>`;
     html += `<div class="goal-value is-primary">${escapeHtml(main)}</div>`;
   }
-if (result) {
+  if (result) {
     html += `<div class="goal-caption">목표 달성시 결과물</div>`;
     html += `<div class="goal-value is-bold">${escapeHtml(result)}</div>`;
   }
@@ -4260,32 +4925,6 @@ function formatCurrentPages(rule) {
   if (!rule.isUnder && one === rule.minPagesExclusive.toFixed(1)) return rule.pages.toFixed(2);
   if (rule.isOver && one === rule.targetPages.toFixed(1)) return rule.pages.toFixed(2);
   return one;
-}
-
-function measureLimitHeight(widthPx, targetChars) {
-  const w = Math.max(120, Math.round(widthPx));
-  const c = Math.max(200, Math.round(targetChars));
-  const cacheKey = `${w}_${c}`;
-  if (measureCache.has(cacheKey)) return measureCache.get(cacheKey);
-
-  const box = document.getElementById('measure-box');
-  if (!box) return Math.round((c / 2000) * 520);
-  box.style.width = `${w}px`;
-  box.textContent = buildMeasureText(c);
-  const h = Math.max(140, Math.ceil(box.scrollHeight) + 8);
-  measureCache.set(cacheKey, h);
-  if (measureCache.size > 120) measureCache.clear();
-  return h;
-}
-
-function refreshAllLimitLines() {
-  document.querySelectorAll('.editor-stage[data-target-chars]').forEach((stage) => {
-    const w = stage.clientWidth;
-    const tc = parseInt(stage.dataset.targetChars, 10) || (BASE_PAGES * CHARS_PER_PAGE);
-    if (w > 40) {
-      stage.style.setProperty('--limit-y', `${measureLimitHeight(w, tc)}px`);
-    }
-  });
 }
 
 function toggleFullRevisionMode(forceVal = null) {
@@ -4457,7 +5096,7 @@ function renderUserColumn(containerEl, nick, isMe) {
             title: rangeTitle,
             submsg: `${nick}님이 과제를 제출했습니다.`,
             rightText,
-            weeks: ws, // 오름차순(오래된 글이 위)
+            weeks: ws,
             allowOpen: isMe,
             chunkIdx: c,
             showFinalizeAction: showFinalize,
@@ -4540,6 +5179,8 @@ function updateEditorLiveStatus(editorEl, stageEl, counterEl, submitBtn, target,
     return;
   }
 
+  // 실제 입력 내용에 맞춰 한계선 위치 실시간 보정
+  updateStageLimitLine(stageEl, editorEl, rule.targetChars);
   stageEl.classList.toggle('is-over', rule.isOver);
 
   if (counterEl) {
@@ -4646,7 +5287,6 @@ function buildActiveEditorBox(nick, week, target, rollover) {
   const actions = document.createElement('div');
   actions.className = 'editor-footer-actions';
 
-  // 11~12주차: 전체 퇴고(전체 글상자 수정) 진입/종료 버튼
   if (week === 11 || week === 12) {
     const revBtn = document.createElement('button');
     revBtn.type = 'button';
@@ -5023,10 +5663,18 @@ function buildReadonlyBox({ key, nick, isMe, stateClass, title, submsg = '', rig
 
       seg.appendChild(stage);
       seg.appendChild(footer);
-    } else {
+} else {
       const txtEl = document.createElement('div');
       txtEl.className = 'readonly-text';
       txtEl.textContent = txt || '(원고를 불러오는 중입니다)';
+      if (!isMe) {
+        const blockCopy = (e) => e.preventDefault();
+        txtEl.addEventListener('copy', blockCopy);
+        txtEl.addEventListener('cut', blockCopy);
+        txtEl.addEventListener('selectstart', blockCopy);
+        txtEl.addEventListener('dragstart', blockCopy);
+        txtEl.addEventListener('contextmenu', blockCopy);
+      }
       seg.appendChild(txtEl);
     }
 
@@ -5080,6 +5728,13 @@ function buildReadonlyBox({ key, nick, isMe, stateClass, title, submsg = '', rig
 }
 
 async function handleSubmitWeek(week) {
+  if (!UNLOCK_ALL_WEEKS) {
+    syncCurrentWeekByDate(true);
+    if (week !== roomData.activeWeek) {
+      await showAlert('현재 진행 중인 주차의 과제만 제출할 수 있습니다.');
+      return;
+    }
+  }
   ensureUserBuckets(myNick);
   const editor = document.querySelector(`.editor-body[data-owner="${CSS.escape(myNick)}"][data-week="${week}"]`);
   const text = editor ? getEditorPlainText(editor) : (roomData.subText[myNick][week] || '');
@@ -5355,13 +6010,26 @@ function renderCalendar(fromRemote = false) {
 
 function renderCalendarPlans(focusId = null) {
   const list = document.getElementById('cal-plans-list');
+  const headingEl = document.getElementById('cal-selected-heading');
+  const emptyEl = document.getElementById('cal-plans-empty');
   if (!list) return;
   list.innerHTML = '';
-  if (!selectedCalDate) return;
+
+  if (headingEl && selectedCalDate) {
+    const [y, m, d] = selectedCalDate.split('-').map(Number);
+    headingEl.textContent = `${m}월 ${d}일 계획`;
+  }
+
+  if (!selectedCalDate) {
+    if (emptyEl) emptyEl.style.display = 'block';
+    return;
+  }
 
   const items = Object.values(roomData.calItems || {})
     .filter((it) => it && !it.deleted && it.dateStr === selectedCalDate)
     .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+  if (emptyEl) emptyEl.style.display = items.length === 0 ? 'block' : 'none';
 
   items.forEach((item) => {
     const row = document.createElement('div');
@@ -5695,14 +6363,15 @@ function bindEvents() {
       roomNumber: document.getElementById('create-room-input').value.trim().toUpperCase(),
       password: document.getElementById('create-pw-input').value.trim()
     };
-    pendingJoinGoal = {
+pendingJoinGoal = {
       main: document.getElementById('goal-main').value.trim(),
       result: document.getElementById('goal-result').value.trim(),
       steps1: createSteps1.map((s) => s.trim()),
       steps2: createSteps2.map((s) => s.trim()),
       deadlineDay: dl.deadlineDay,
       deadlineHour: dl.deadlineHour,
-      deadlineMin: dl.deadlineMin
+      deadlineMin: dl.deadlineMin,
+      startDate: document.getElementById('create-start-date').value || getSeoulTodayStr()
     };
     openNickModal('create');
   });
@@ -5729,6 +6398,32 @@ function bindEvents() {
     openNickModal('join');
   });
 
+  // 2페이지 내 이름 클릭 변경 & 배경 클릭/엔터 저장
+  const myNickLabel = document.getElementById('my-nick-label');
+  const myNickInput = document.getElementById('my-nick-input');
+  myNickLabel.addEventListener('click', (e) => {
+    e.stopPropagation();
+    startEditMyNick();
+  });
+  myNickInput.addEventListener('blur', () => {
+    if (isEditingMyNick) finishEditMyNick(true);
+  });
+myNickInput.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      finishEditMyNick(true);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      finishEditMyNick(false);
+    }
+  });
+  document.addEventListener('pointerdown', (e) => {
+    if (!isEditingMyNick) return;
+    if (e.target === myNickInput || e.target === myNickLabel) return;
+    finishEditMyNick(true);
+  });
+
   // 닉네임 모달
   document.getElementById('btn-nick-cancel').addEventListener('click', () => closeNickModal(true));
   document.getElementById('btn-nick-confirm').addEventListener('click', handleNickConfirm);
@@ -5743,6 +6438,20 @@ function bindEvents() {
   document.getElementById('creds-room-value').addEventListener('click', () => copyText(currentRoomNumber, '방번호 복사됨', showCredsNotice));
   document.getElementById('creds-pw-value').addEventListener('click', () => copyText(currentPassword, '비밀번호 복사됨', showCredsNotice));
   document.getElementById('btn-creds-copy-all').addEventListener('click', () => copyText(`${currentRoomNumber} | ${currentPassword}`, '통합 복사됨', showCredsNotice));
+
+  // 백업 모달
+  document.getElementById('modal-backup').addEventListener('click', closeBackupModal);
+  document.getElementById('btn-backup-close').addEventListener('click', closeBackupModal);
+  document.getElementById('btn-backup-export').addEventListener('click', exportBackupJson);
+  document.getElementById('btn-backup-import').addEventListener('click', () => {
+    const fileEl = document.getElementById('backup-file-input');
+    if (fileEl) { fileEl.value = ''; fileEl.click(); }
+  });
+  document.getElementById('backup-file-input').addEventListener('change', (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleBackupFileImport(file);
+    e.target.value = '';
+  });
 
   // 목표 추가/수정 모달
   document.getElementById('modal-goal').addEventListener('click', closeGoalEditModal);
@@ -5803,13 +6512,16 @@ function bindEvents() {
   });
   bindColorPickerEvents();
 
-  // 한국(서울) 시간 1초 갱신 및 자정 경과 시 달력 오늘 테두리 자동 갱신
+// 한국(서울) 시간 1초 갱신 및 자정 경과 시 주차 전환·달력 오늘 테두리 자동 갱신
   updateSeoulClock();
   setInterval(() => {
     if (!isInRoom) return;
     updateSeoulClock();
     const nowStr = getSeoulTodayStr();
-    if (nowStr !== lastRenderedTodayStr) renderCalendar(true);
+    if (nowStr !== lastRenderedTodayStr) {
+      syncCurrentWeekByDate(true);
+      renderCalendar(true);
+    }
   }, 1000);
 
   // 하단 글자 버튼
@@ -5820,6 +6532,7 @@ function bindEvents() {
     setTimeout(() => broadcastFullSyncState(), 500);
     showFooterNotice('동기화 요청됨');
   });
+  document.getElementById('btn-open-backup').addEventListener('click', openBackupModal);
   document.getElementById('btn-leave-room').addEventListener('click', handleLeaveRoom);
 
   // 창 크기 변경 시 11pt 한계선 재계산 및 팝오버 정리
@@ -5827,16 +6540,19 @@ function bindEvents() {
     closeColorPopover();
     if (resizeTimer) clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      measureCache.clear();
       refreshAllLimitLines();
     }, 140);
   });
 
-  // 백그라운드 전환 / 종료 시 즉시 저장 및 온라인 복귀 재연결
+// 백그라운드 전환 / 복귀 시 저장 및 날짜 기준 주차 자동 갱신
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && isInRoom) {
+    if (!isInRoom) return;
+    if (document.visibilityState === 'hidden') {
       persistAppState();
       if (Object.keys(pendingDeltaQueue).length > 0) flushPendingDeltaQueue();
+    } else if (document.visibilityState === 'visible') {
+      updateSeoulClock();
+      syncCurrentWeekByDate(true);
     }
   });
   window.addEventListener('pagehide', () => {
@@ -5876,6 +6592,9 @@ async function initApp() {
 
     roomData = savedRoom ? { ...getDefaultRoomData(), ...savedRoom } : getDefaultRoomData();
     roomData.goal = normalizeGoal(roomData.goal);
+    if (!Array.isArray(roomData.nickRenames)) roomData.nickRenames = [];
+    appliedRenameIds = new Set(roomData.nickRenames.map((r) => r && r.id).filter(Boolean));
+
     fieldTimestamps = (await idbGet('field_timestamps')) || {};
     fieldVectors = (await idbGet('field_vectors')) || {};
     syncBaseValues = (await idbGet('sync_base_values')) || {};
@@ -5893,18 +6612,25 @@ async function initApp() {
     }
     ensureUserBuckets(myNick);
 
-    // 재실행 시 제출된 글상자는 항상 접힌 상태로 시작, 첫 미제출 주차만 펼침
-    openBoxKeys = new Set();
-    let initialOpenWeek = null;
-    for (let w = 1; w <= 12; w++) {
-      const m = roomData.subMeta[myNick] && roomData.subMeta[myNick][w];
-      if (!m || !m.status || m.status === 'draft') {
-        initialOpenWeek = w;
-        break;
-      }
+if (!UNLOCK_ALL_WEEKS) {
+      syncCurrentWeekByDate(false);
     }
-    if (initialOpenWeek !== null && (UNLOCK_ALL_WEEKS || initialOpenWeek === roomData.activeWeek)) {
-      openBoxKeys.add(`me:${initialOpenWeek}`);
+
+    // 재실행 시 제출된 글상자는 항상 접힌 상태로 시작, 현재 주차(미제출)만 펼침
+    openBoxKeys = new Set();
+    if (UNLOCK_ALL_WEEKS) {
+      for (let w = 1; w <= 12; w++) {
+        const m = roomData.subMeta[myNick] && roomData.subMeta[myNick][w];
+        if (!m || !m.status || m.status === 'draft') {
+          openBoxKeys.add(`me:${w}`);
+          break;
+        }
+      }
+} else if (roomData.activeWeek >= 1 && roomData.activeWeek <= 12) {
+      const curMeta = roomData.subMeta[myNick] && roomData.subMeta[myNick][roomData.activeWeek];
+      if (!curMeta || !curMeta.status || curMeta.status === 'draft') {
+        openBoxKeys.add(`me:${roomData.activeWeek}`);
+      }
     }
 
     const t = getSeoulTimeParts(new Date());
@@ -5915,7 +6641,7 @@ async function initApp() {
     renderAll();
     await startDualSyncEngine(currentRoomNumber, currentPassword, { probeOnly: false });
     if (document.fonts && document.fonts.ready) {
-      document.fonts.ready.then(() => { measureCache.clear(); refreshAllLimitLines(); });
+      document.fonts.ready.then(() => { refreshAllLimitLines(); });
     }
   } else {
     showView('view-lobby');

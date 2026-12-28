@@ -866,9 +866,17 @@ color: var(--st-miss-tx);
 .task-box.state-missed .task-head {
 cursor: default;
 }
+.task-box.state-missed.is-openable .task-head {
+cursor: pointer;
+}
 .task-box.state-missed .task-head-right {
 color: var(--st-miss-tx);
 opacity: 0.78;
+}
+.task-box.state-missed .task-body {
+background: var(--surface);
+border-top: 1px solid var(--st-miss-bd);
+padding-top: 14px;
 }
 
 .task-box.state-partial {
@@ -2575,6 +2583,44 @@ deadlineDay: 0, // 일요일
 deadlineHour: 24, // 24시
 deadlineMin: 0 // 00분
 };
+
+const WEEK_DEFAULT_TEMPLATES = {
+1: [
+'<하고싶은 이야기>',
+'<등장인물>',
+'<첫 장면>',
+'<핵심 장면>',
+'<마지막 장면>',
+'<플롯>'
+].join('\n\n\n') + '\n\n',
+2: (() => {
+const flowLines = Array.from({ length: 7 }, (_, i) => `${i + 1}. `).join('\n');
+const pageBlocks = Array.from({ length: 12 }, (_, idx) => {
+const p = idx + 1;
+return `${p}-1 : \n${p}-2 : \n${p}-3 : \n${p}-4 : `;
+}).join('\n\n');
+return `<순서도>\n${flowLines}\n\n\n<12페이지 문단 위치>\n${pageBlocks}`;
+})()
+};
+
+function getDefaultWeekTemplate(week) {
+return WEEK_DEFAULT_TEMPLATES[week] || '';
+}
+
+function normalizeTemplateCompare(str) {
+return String(str || '')
+.replace(/\r\n?/g, '\n')
+.split('\n')
+.map((line) => line.replace(/[ \t]+$/g, ''))
+.filter((line) => line.length > 0)
+.join('\n');
+}
+
+function isDefaultWeekTemplate(week, text) {
+const tpl = getDefaultWeekTemplate(week);
+if (!tpl) return false;
+return normalizeTemplateCompare(text) === normalizeTemplateCompare(tpl);
+}
 const MQTT_BROKERS = [
 'wss://broker.emqx.io:8084/mqtt',
 'wss://broker.hivemq.com:8884/mqtt'
@@ -3151,7 +3197,8 @@ const textMap = roomData.subText || {};
 for (const nick of Object.keys(textMap)) {
 const byWeek = textMap[nick] || {};
 for (const w of Object.keys(byWeek)) {
-if (String(byWeek[w] || '').trim().length > 0) return true;
+const val = String(byWeek[w] || '');
+if (val.trim().length > 0 && !isDefaultWeekTemplate(Number(w), val)) return true;
 }
 }
 const metaMap = roomData.subMeta || {};
@@ -3307,8 +3354,8 @@ return changed;
 }
 
 function getWeekTitle(w) {
-if (w === 1) return '1주차 · 구상 플롯 설계';
-if (w === 2) return '2주차 · 시놉시스 제출';
+if (w === 1) return '1주차 · 구조 설계';
+if (w === 2) return '2주차 · 문단 순서 작성';
 if (w <= 10) return `${w}주차 · 10매 제출`;
 return `${w}주차 · 10매 제출, 전체 퇴고`;
 }
@@ -3723,7 +3770,7 @@ return { value: lRaw, vc: finalVC, isCombined: false, needPush: true, deferred: 
 }
 
 if (relation === 'remote_newer') {
-explicitDeleteFlags[key] = !r;
+explicitDeleteFlags[key] = Boolean(remoteExplicitEmpty && !r);
 syncBaseValues[key] = rRaw;
 fieldVectors[key] = mergedVC;
 return { value: rRaw, vc: mergedVC, isCombined: false, needPush: false, deferred: false };
@@ -3736,13 +3783,13 @@ const baseTrim = hasBase ? baseRaw.trim() : '';
 
 if (hasBase) {
 if (l === baseTrim && r !== baseTrim) {
-explicitDeleteFlags[key] = !r;
+explicitDeleteFlags[key] = Boolean(remoteExplicitEmpty && !r);
 syncBaseValues[key] = rRaw;
 fieldVectors[key] = mergedVC;
 return { value: rRaw, vc: mergedVC, isCombined: false, needPush: false, deferred: false };
 }
 if (r === baseTrim && l !== baseTrim) {
-explicitDeleteFlags[key] = !l;
+explicitDeleteFlags[key] = Boolean(localExplicitEmpty && !l);
 syncBaseValues[key] = lRaw;
 fieldVectors[key] = mergedVC;
 return { value: lRaw, vc: mergedVC, isCombined: true, needPush: true, deferred: false };
@@ -4121,11 +4168,17 @@ const c = getChunkIndex(week);
 return Boolean(roomData.chunkFinal[nick] && roomData.chunkFinal[nick][c]);
 }
 
-// 4주 통합 공개 상태이면서 해당 주차가 정상 제출(submitted)된 경우만 원고 공개 (partial 미달 원고 누수 차단)
-function isWeekTextPublic(nick, week) {
-if (!isChunkPublic(nick, week)) return false;
-const m = roomData.subMeta && roomData.subMeta[nick] && roomData.subMeta[nick][week];
+function isWeek12Submitted(nick) {
+const m = roomData.subMeta && roomData.subMeta[nick] && roomData.subMeta[nick][12];
 return Boolean(m && m.status === 'submitted');
+}
+
+// 1~2주차는 12주차 제출 완료 후 공개, 3~12주차는 4주 통합 공개 상태이면서 정상 제출(submitted)된 경우만 원고 공개
+function isWeekTextPublic(nick, week) {
+const m = roomData.subMeta && roomData.subMeta[nick] && roomData.subMeta[nick][week];
+if (!m || m.status !== 'submitted') return false;
+if (isFreeLengthWeek(week)) return isWeek12Submitted(nick);
+return isChunkPublic(nick, week);
 }
 
 function isExtraSubPublic(nick, taskId) {
@@ -4462,15 +4515,17 @@ const sub = byTask[tid];
 if (!sub) return;
 const mk = makeExtraSubMetaKey(nick, tid);
 const tk = makeExtraSubTextKey(nick, tid);
+const txtVal = String(sub.text || '');
+const prevChars = Number(localStateStore[mk] && localStateStore[mk].v && localStateStore[mk].v.chars) || 0;
+const textChars = countManuscriptChars(txtVal);
 const metaVal = {
 submitted: Boolean(sub.submitted),
 submittedAt: Number(sub.submittedAt) || 0,
-chars: countManuscriptChars(sub.text || '')
+chars: textChars > 0 ? textChars : (sub.submitted ? prevChars : 0)
 };
-const txtVal = String(sub.text || '');
 localStateStore[mk] = makeSyncEntry(mk, metaVal, prep(mk), true, false, null);
 if (txtVal || explicitDeleteFlags[tk] || fieldTimestamps[tk]) {
-localStateStore[tk] = makeSyncEntry(tk, txtVal, prep(tk), true, txtVal.trim() === '' && Boolean(explicitDeleteFlags[tk]), syncBaseValues[tk] ?? txt);
+localStateStore[tk] = makeSyncEntry(tk, txtVal, prep(tk), true, txtVal.trim() === '' && Boolean(explicitDeleteFlags[tk]), syncBaseValues[tk] ?? txtVal);
 }
 });
 });
@@ -4704,7 +4759,9 @@ anyDataChanged = true;
 if (nick === myNick) {
 const activeEd = document.querySelector(`.editor-body[data-owner="${CSS.escape(myNick)}"][data-week="${w}"]`);
 if (activeEd && document.activeElement !== activeEd) {
-activeEd.textContent = res.value;
+activeEd.textContent = (!res.value && isFreeLengthWeek(w) && !explicitDeleteFlags[key])
+? getDefaultWeekTemplate(w)
+: res.value;
 const stage = activeEd.closest('.editor-stage');
 const box = activeEd.closest('.task-box, .chunk-edit-card');
 const { targets, rollovers } = computeWeekTargets(myNick);
@@ -4712,6 +4769,10 @@ if (stage && box) {
 const counter = box.querySelector(`.page-counter[data-week="${w}"]`) || box.querySelector('.page-counter');
 const btn = box.querySelector(`.btn-submit-task[data-week="${w}"]`);
 updateEditorLiveStatus(activeEd, stage, counter, btn, targets[w], rollovers[w], w, activeEd.dataset.editMode === 'revision');
+const curM = roomData.subMeta[myNick] && roomData.subMeta[myNick][w];
+if (btn && activeEd.dataset.editMode === 'revision' && (!curM || curM.status === 'missed')) {
+btn.disabled = false;
+}
 }
 } else if (!activeEd) {
 needRenderAssign = true;
@@ -4843,7 +4904,11 @@ submittedAt: Number(remVal.submittedAt) || 0
 anyDataChanged = true;
 needRenderAssign = true;
 needRenderStatus = true;
-if (parsed.nick !== myNick && remVal.status === 'submitted' && isChunkPublic(parsed.nick, parsed.num)) {
+if (
+parsed.nick !== myNick &&
+remVal.status === 'submitted' &&
+(isWeekTextPublic(parsed.nick, parsed.num) || (parsed.num === 12 && (isWeekTextPublic(parsed.nick, 1) || isWeekTextPublic(parsed.nick, 2))))
+) {
 unlockedRemotePublicText = true;
 }
 }
@@ -6691,12 +6756,15 @@ const weekNum = Number(w);
 const prevTxt = prevByW[w];
 if (!prevTxt) return;
 const hasRestoredTxt = Boolean(restored.subText[nick] && restored.subText[nick][w]);
-const isPub = Boolean(
-restored.chunkFinal[nick] &&
-restored.chunkFinal[nick][getChunkIndex(weekNum)] &&
+const hasSubmitted = Boolean(
 restored.subMeta[nick] &&
 restored.subMeta[nick][w] &&
 restored.subMeta[nick][w].status === 'submitted'
+);
+const isPub = hasSubmitted && (
+isFreeLengthWeek(weekNum)
+? Boolean(restored.subMeta[nick][12] && restored.subMeta[nick][12].status === 'submitted')
+: Boolean(restored.chunkFinal[nick] && restored.chunkFinal[nick][getChunkIndex(weekNum)])
 );
 if (!hasRestoredTxt && isPub) {
 if (!restored.subText[nick]) restored.subText[nick] = {};
@@ -6785,8 +6853,10 @@ localStateStore[k] = makeSyncEntry(k, val, tombTs, true, true, null, vc);
 prevNicks.forEach((n) => {
 if (!n) return;
 for (let w = 1; w <= 12; w++) {
-if (!roomData.subMeta[n] || !roomData.subMeta[n][w]) putTomb(makeSubMetaKey(n, w), null);
-if (n === myNick && (!roomData.subText[n] || !roomData.subText[n][w])) putTomb(makeSubTextKey(n, w), '');
+const hadPrevMeta = Boolean(prevRoomSnapshot.subMeta && prevRoomSnapshot.subMeta[n] && prevRoomSnapshot.subMeta[n][w]);
+const hadPrevText = Boolean(prevRoomSnapshot.subText && prevRoomSnapshot.subText[n] && prevRoomSnapshot.subText[n][w]);
+if (hadPrevMeta && (!roomData.subMeta[n] || !roomData.subMeta[n][w])) putTomb(makeSubMetaKey(n, w), null);
+if (n === myNick && hadPrevText && (!roomData.subText[n] || !roomData.subText[n][w])) putTomb(makeSubTextKey(n, w), '');
 }
 for (let c = 0; c < 3; c++) {
 if (!roomData.chunkFinal[n] || !roomData.chunkFinal[n][c]) putTomb(makeChunkFinalKey(n, c), false);
@@ -7455,14 +7525,19 @@ const lastSubmittedWeek = submittedWeeksInChunk.length
 ? submittedWeeksInChunk[submittedWeeksInChunk.length - 1]
 : null;
 
-// 제출 완료(submitted)된 연속 주차만 병합하며, 미제출·미달·진행 중 주차는 합치지 않음
+// 제출 완료(submitted)된 연속 주차만 병합하며, 상대방 칸은 공개 상태가 같은 주차끼리만 병합
 const items = [];
 weeks.forEach((w) => {
 const m = metaMap[w];
 if (m && m.status === 'submitted') {
+const isPublic = isMe ? isFinal : isWeekTextPublic(nick, w);
+const lockedBy12 = !isMe && !isPublic && isFreeLengthWeek(w);
 const prev = items[items.length - 1];
-if (prev && prev.type === 'submitted-run') prev.weeks.push(w);
-else items.push({ type: 'submitted-run', weeks: [w] });
+if (prev && prev.type === 'submitted-run' && prev.isPublic === isPublic && prev.lockedBy12 === lockedBy12) {
+prev.weeks.push(w);
+} else {
+items.push({ type: 'submitted-run', weeks: [w], isPublic, lockedBy12 });
+}
 } else if (m && m.status === 'missed') {
 items.push({ type: 'missed', week: w });
 } else if (m && m.status === 'partial') {
@@ -7495,11 +7570,33 @@ title: getWeekTitle(item.week),
 rightText: getWeekDeadlineLabel(item.week)
 }));
 } else if (item.type === 'missed') {
+if (isMe && isFreeLengthWeek(item.week)) {
+const m = metaMap[item.week];
+const txt = (roomData.subText[nick] && roomData.subText[nick][item.week]) || '';
+const textChars = isDefaultWeekTemplate(item.week, txt) ? 0 : countManuscriptChars(txt);
+const chars = (m && Number(m.chars) > 0) ? Number(m.chars) : textChars;
+const rightText = chars > 0 ? `미제출 · ${(chars / CHARS_PER_PAGE).toFixed(1)}매` : '미제출';
+group.appendChild(buildReadonlyBox({
+key: `${prefix}:miss:${item.week}`,
+nick,
+isMe,
+stateClass: 'state-missed is-openable',
+title: getWeekTitle(item.week),
+rightText,
+weeks: [item.week],
+allowOpen: true,
+chunkIdx: c,
+showFinalizeAction: false,
+targets,
+rollovers
+}));
+} else {
 group.appendChild(buildSimpleFoldedBox({
 stateClass: 'state-missed',
 title: getWeekTitle(item.week),
 rightText: '미제출'
 }));
+}
 } else if (item.type === 'partial') {
 const pPages = (item.chars / CHARS_PER_PAGE).toFixed(1);
 group.appendChild(buildReadonlyBox({
@@ -7524,7 +7621,7 @@ const metaLen = Number(metaMap[w] && metaMap[w].chars) || 0;
 return acc + (metaLen || textLen);
 }, 0);
 
-if (isFinal) {
+if (item.isPublic) {
 const rangeTitle = ws.length === 4
 ? `${ws[0]}~${ws[3]}주차 통합 제출`
 : (ws.length > 1 ? `${ws[0]}~${ws[ws.length - 1]}주차 제출` : getWeekTitle(ws[0]));
@@ -7548,7 +7645,10 @@ const showFinalize = Boolean(isMe && allSettled && lastSubmittedWeek !== null &&
 const rangeTitle = ws.length === 1 ? getWeekTitle(ws[0]) : `${ws[0]}~${ws[ws.length - 1]}주차 제출`;
 const rightText = showFinalize
 ? '통합 제출 대기'
-: (sumChars > 0 ? `${(sumChars / CHARS_PER_PAGE).toFixed(1)}매` : '제출 완료');
+: (item.lockedBy12 ? '12주차 제출 후 공개' : (sumChars > 0 ? `${(sumChars / CHARS_PER_PAGE).toFixed(1)}매` : '제출 완료'));
+const lockMsg = item.lockedBy12
+? '12주차 과제를 제출하면 확인할 수 있습니다.'
+: '4주차가 합쳐져 공개되면 확인할 수 있습니다.';
 group.appendChild(buildReadonlyBox({
 key: `${prefix}:sub:${ws.join('-')}`,
 nick,
@@ -7559,6 +7659,7 @@ submsg: `${nick}님이 과제를 제출했습니다.`,
 rightText,
 weeks: ws,
 allowOpen: isMe,
+lockMsg,
 chunkIdx: c,
 showFinalizeAction: showFinalize,
 targets,
@@ -7685,12 +7786,15 @@ const chars = countManuscriptChars(text);
 const rule = getSubmissionRule(chars, target, week);
 
 if (rule.isFree) {
+const isUntouched = isDefaultWeekTemplate(week, text);
 stageEl.classList.remove('is-over');
 if (counterEl) {
 counterEl.classList.remove('is-over');
-counterEl.textContent = `${rule.pages.toFixed(1)}매 (${chars}자 · 분량 제한 없음)`;
+counterEl.textContent = isUntouched
+? '0.0매 (0자 · 분량 제한 없음)'
+: `${rule.pages.toFixed(1)}매 (${chars}자 · 분량 제한 없음)`;
 }
-if (submitBtn) submitBtn.disabled = !rule.canSubmit;
+if (submitBtn) submitBtn.disabled = isUntouched || !rule.canSubmit;
 return;
 }
 
@@ -7789,7 +7893,11 @@ editor.spellcheck = false;
 editor.dataset.owner = nick;
 editor.dataset.week = String(week);
 editor.dataset.editMode = 'active';
-editor.textContent = (roomData.subText[nick] && roomData.subText[nick][week]) || '';
+const subTextKey = makeSubTextKey(nick, week);
+const savedText = (roomData.subText[nick] && roomData.subText[nick][week]) || '';
+editor.textContent = (!savedText && !explicitDeleteFlags[subTextKey])
+? getDefaultWeekTemplate(week)
+: savedText;
 stage.appendChild(editor);
 
 const footer = document.createElement('div');
@@ -7828,9 +7936,10 @@ box.appendChild(body);
 
 const onEdit = () => {
 const val = getEditorPlainText(editor);
+const effectiveVal = (isFree && isDefaultWeekTemplate(week, val)) ? '' : val;
 ensureUserBuckets(nick);
-roomData.subText[nick][week] = val;
-markUpdatedAndSync(makeSubTextKey(nick, week), val, { isEdit: true, explicitEmpty: val.trim() === '' });
+roomData.subText[nick][week] = effectiveVal;
+markUpdatedAndSync(makeSubTextKey(nick, week), effectiveVal, { isEdit: true, explicitEmpty: val.trim() === '' });
 updateEditorLiveStatus(editor, stage, counter, submitBtn, target, rollover, week, false);
 };
 
@@ -7858,7 +7967,10 @@ card.appendChild(head);
 const totalCounter = document.createElement('span');
 totalCounter.className = 'page-counter';
 const refreshTotal = () => {
-const sum = submittedWeeks.reduce((acc, w) => acc + countManuscriptChars((roomData.subText[nick] && roomData.subText[nick][w]) || ''), 0);
+const sum = submittedWeeks.reduce((acc, w) => {
+const t = (roomData.subText[nick] && roomData.subText[nick][w]) || '';
+return acc + (isFreeLengthWeek(w) && isDefaultWeekTemplate(w, t) ? 0 : countManuscriptChars(t));
+}, 0);
 totalCounter.textContent = `제출 합계 ${(sum / CHARS_PER_PAGE).toFixed(1)}매`;
 };
 
@@ -7908,10 +8020,11 @@ counter.style.marginTop = '6px';
 
 const onEdit = () => {
 const val = getEditorPlainText(editor);
+const isUntouchedTpl = isFree && isDefaultWeekTemplate(w, val);
 roomData.subText[nick][w] = val;
 markUpdatedAndSync(makeSubTextKey(nick, w), val, { isEdit: true, explicitEmpty: val.trim() === '' });
 if (roomData.subMeta[nick][w] && roomData.subMeta[nick][w].status === 'submitted') {
-roomData.subMeta[nick][w].chars = countManuscriptChars(val);
+roomData.subMeta[nick][w].chars = isUntouchedTpl ? 0 : countManuscriptChars(val);
 }
 updateEditorLiveStatus(editor, stage, counter, null, target, rollover, w, false);
 refreshTotal();
@@ -7958,10 +8071,11 @@ submitBtn.className = 'btn-solid btn-submit-task';
 submitBtn.textContent = '제출';
 submitBtn.addEventListener('click', async () => {
 for (const w of submittedWeeks) {
-const chars = countManuscriptChars((roomData.subText[nick] && roomData.subText[nick][w]) || '');
+const rawTxt = (roomData.subText[nick] && roomData.subText[nick][w]) || '';
+const chars = countManuscriptChars(rawTxt);
 const rule = getSubmissionRule(chars, targets[w], w);
 if (rule.isFree) {
-if (chars <= 0) {
+if (chars <= 0 || isDefaultWeekTemplate(w, rawTxt)) {
 await showAlert(`${w}주차 내용이 비어 있습니다.`);
 return;
 }
@@ -7978,9 +8092,15 @@ return;
 metaMap[w].chars = chars;
 markUpdatedAndSync(makeSubMetaKey(nick, w), metaMap[w]);
 }
+const hasPublicInChunk = submittedWeeks.some((w) => !isFreeLengthWeek(w));
+const isHiddenFreeChunk = chunkIdx === 0 && !isWeek12Submitted(nick);
 const msg = (chunkIdx > 0 && submittedWeeks.length === 4)
 ? '40매 분량 원고는 상대방에게 보입니다.\n이대로 제출하시겠습니까?'
-: '제출한 원고는 상대방에게 보입니다.\n이대로 제출하시겠습니까?';
+: (isHiddenFreeChunk
+? (hasPublicInChunk
+? '3~4주차 원고는 상대방에게 보입니다.\n1~2주차는 12주차 제출 후 공개됩니다.\n이대로 제출하시겠습니까?'
+: '1~2주차 원고는 12주차 제출 후 상대방에게 공개됩니다.\n이대로 제출하시겠습니까?')
+: '제출한 원고는 상대방에게 보입니다.\n이대로 제출하시겠습니까?');
 const sub = chunkIdx === 0
 ? '1~2주차는 제출 후에도 수정할 수 있습니다.'
 : '제출 후에는 수정할 수 없습니다.';
@@ -7999,7 +8119,7 @@ card.appendChild(actions);
 return card;
 }
 
-function buildReadonlyBox({ key, nick, isMe, stateClass, title, submsg = '', rightText = '', weeks, allowOpen, chunkIdx, showFinalizeAction, targets, rollovers }) {
+function buildReadonlyBox({ key, nick, isMe, stateClass, title, submsg = '', rightText = '', weeks, allowOpen, lockMsg = '4주차가 합쳐져 공개되면 확인할 수 있습니다.', chunkIdx, showFinalizeAction, targets, rollovers }) {
 const isOpen = allowOpen && openBoxKeys.has(key);
 const span = Math.max(1, weeks.length);
 
@@ -8040,7 +8160,10 @@ if (allowOpen) {
 const willOpen = !openBoxKeys.has(key);
 if (willOpen) {
 openBoxKeys.add(key);
-const hasMissing = weeks.some((w) => !(roomData.subText[nick] && roomData.subText[nick][w]));
+const hasMissing = weeks.some((w) => {
+const m = roomData.subMeta[nick] && roomData.subMeta[nick][w];
+return Boolean(!(roomData.subText[nick] && roomData.subText[nick][w]) && m && (Number(m.chars) || 0) > 0);
+});
 if (hasMissing) requestMissingTextsFromPeers(true);
 } else {
 openBoxKeys.delete(key);
@@ -8058,7 +8181,7 @@ box.appendChild(head);
 if (!allowOpen && lockHintKey === key) {
 const hint = document.createElement('div');
 hint.className = 'lock-hint';
-hint.textContent = '4주차가 합쳐져 공개되면 확인할 수 있습니다.';
+hint.textContent = lockMsg;
 box.appendChild(hint);
 return box;
 }
@@ -8084,9 +8207,13 @@ segHead.className = 'readonly-seg-head';
 
 const segTitle = document.createElement('div');
 segTitle.className = 'readonly-seg-title';
-const displayChars = countManuscriptChars(txt) || metaChars;
+const cleanTxt = (isFreeLengthWeek(w) && isDefaultWeekTemplate(w, txt)) ? '' : txt;
+const displayChars = countManuscriptChars(cleanTxt) || metaChars;
 const wPages = (displayChars / CHARS_PER_PAGE).toFixed(1);
-segTitle.textContent = `${getWeekTitle(w)} · ${wPages}매${m && m.status === 'partial' ? ' (미달 보존)' : ''}`;
+const statusNote = m && m.status === 'partial'
+? ' (미달 보존)'
+: ((!m || m.status === 'missed') ? ' (미제출)' : '');
+segTitle.textContent = `${getWeekTitle(w)} · ${wPages}매${statusNote}`;
 segHead.appendChild(segTitle);
 
 if (canEditThisWeek && !isEditingThisWeek) {
@@ -8129,6 +8256,8 @@ stage.appendChild(shade);
 stage.appendChild(line);
 }
 
+const isMissed = !m || m.status === 'missed';
+const subTextKey = makeSubTextKey(nick, w);
 const editor = document.createElement('div');
 editor.className = 'editor-body';
 editor.contentEditable = 'true';
@@ -8136,7 +8265,9 @@ editor.spellcheck = false;
 editor.dataset.owner = nick;
 editor.dataset.week = String(w);
 editor.dataset.editMode = 'revision';
-editor.textContent = txt;
+editor.textContent = (!cleanTxt && isFree && !explicitDeleteFlags[subTextKey])
+? getDefaultWeekTemplate(w)
+: cleanTxt;
 stage.appendChild(editor);
 
 const footer = document.createElement('div');
@@ -8153,16 +8284,34 @@ doneBtn.dataset.week = String(w);
 doneBtn.textContent = '완료';
 doneBtn.addEventListener('click', async () => {
 const val = getEditorPlainText(editor);
-const chars = countManuscriptChars(val);
-if (chars <= 0) {
+const isEmptyOrTpl = countManuscriptChars(val) <= 0 || (isFree && isDefaultWeekTemplate(w, val));
+if (isEmptyOrTpl) {
+if (!isMissed) {
 await showAlert('내용을 입력한 뒤 완료해주세요.');
 return;
 }
-roomData.subText[nick][w] = val;
-if (roomData.subMeta[nick][w]) {
-roomData.subMeta[nick][w].chars = chars;
-markUpdatedAndSync(makeSubMetaKey(nick, w), roomData.subMeta[nick][w]);
+roomData.subText[nick][w] = '';
+if (!roomData.subMeta[nick][w]) {
+roomData.subMeta[nick][w] = { status: 'missed', chars: 0, submittedAt: Date.now() };
+} else {
+roomData.subMeta[nick][w].chars = 0;
 }
+markUpdatedAndSync(makeSubMetaKey(nick, w), roomData.subMeta[nick][w]);
+markUpdatedAndSync(makeSubTextKey(nick, w), '', { isEdit: true, explicitEmpty: val.trim() === '' });
+editingWeeks.delete(w);
+await persistAppState();
+await pushMetaToFirestore(0);
+renderAssignments(false);
+return;
+}
+const chars = countManuscriptChars(val);
+roomData.subText[nick][w] = val;
+if (!roomData.subMeta[nick][w]) {
+roomData.subMeta[nick][w] = { status: 'missed', chars, submittedAt: Date.now() };
+} else {
+roomData.subMeta[nick][w].chars = chars;
+}
+markUpdatedAndSync(makeSubMetaKey(nick, w), roomData.subMeta[nick][w]);
 markUpdatedAndSync(makeSubTextKey(nick, w), val, { isEdit: true, explicitEmpty: false });
 editingWeeks.delete(w);
 await persistAppState();
@@ -8176,25 +8325,30 @@ footer.appendChild(doneBtn);
 
 const onEdit = () => {
 const val = getEditorPlainText(editor);
-roomData.subText[nick][w] = val;
-if (roomData.subMeta[nick][w]) {
-roomData.subMeta[nick][w].chars = countManuscriptChars(val);
+const isUntouchedTpl = isFree && isDefaultWeekTemplate(w, val);
+const effectiveVal = isUntouchedTpl ? '' : val;
+roomData.subText[nick][w] = effectiveVal;
+if (!roomData.subMeta[nick][w]) {
+roomData.subMeta[nick][w] = { status: 'missed', chars: 0, submittedAt: Date.now() };
 }
-markUpdatedAndSync(makeSubTextKey(nick, w), val, { isEdit: true, explicitEmpty: val.trim() === '' });
+roomData.subMeta[nick][w].chars = countManuscriptChars(effectiveVal);
+markUpdatedAndSync(makeSubTextKey(nick, w), effectiveVal, { isEdit: true, explicitEmpty: val.trim() === '' });
 updateEditorLiveStatus(editor, stage, counter, doneBtn, target, rollover, w, true);
+if (isMissed) doneBtn.disabled = false;
 };
 
 editor.addEventListener('input', onEdit);
 bindPlainTextPaste(editor, onEdit);
 bindDeferredMeRenderOnBlur(editor);
 updateEditorLiveStatus(editor, stage, counter, doneBtn, target, rollover, w, true);
+if (isMissed) doneBtn.disabled = false;
 
 seg.appendChild(stage);
 seg.appendChild(footer);
 } else {
 const txtEl = document.createElement('div');
-txtEl.className = txt ? 'readonly-text' : 'readonly-text is-pending-p2p';
-txtEl.textContent = txt || getPendingP2PTextMessage(nick);
+txtEl.className = cleanTxt ? 'readonly-text' : 'readonly-text is-pending-p2p';
+txtEl.textContent = cleanTxt || (hasUnloadedRemoteText ? getPendingP2PTextMessage(nick) : '작성된 내용이 없습니다.');
 if (!isMe) {
 const blockCopy = (e) => e.preventDefault();
 txtEl.addEventListener('copy', blockCopy);
@@ -8271,7 +8425,7 @@ const { targets } = computeWeekTargets(myNick);
 const rule = getSubmissionRule(chars, targets[week], week);
 
 if (rule.isFree) {
-if (chars <= 0) {
+if (chars <= 0 || isDefaultWeekTemplate(week, text)) {
 await showAlert('내용을 입력한 뒤 제출해주세요.');
 return;
 }
@@ -8301,7 +8455,7 @@ const confirmMsg = rule.isFree
 ? '제출하시겠습니까?'
 : '제출한 뒤에는 수정이 안됩니다. 제출하시겠습니까?';
 const confirmSub = rule.isFree
-? '1~2주차는 제출 후에도 수정할 수 있습니다.'
+? '1~2주차는 제출 후에도 수정할 수 있으며, 12주차 제출 후 상대방에게 공개됩니다.'
 : (week >= 11 ? '11~12주차에서는 전체 수정으로 모든 글상자를 퇴고할 수 있습니다.' : '');
 const ok = await showConfirm(confirmMsg, confirmSub);
 if (!ok) return;
@@ -8310,6 +8464,7 @@ roomData.subText[myNick][week] = text;
 roomData.subMeta[myNick][week] = { status: 'submitted', chars, submittedAt: Date.now() };
 markUpdatedAndSync(makeSubTextKey(myNick, week), text, { isEdit: true, explicitEmpty: false });
 markUpdatedAndSync(makeSubMetaKey(myNick, week), roomData.subMeta[myNick][week]);
+if (week === 12) publishUnlockedFreeWeeks(myNick);
 
 openBoxKeys.delete(`me:${week}`);
 await persistAppState();
@@ -8326,6 +8481,7 @@ roomData.subText[myNick][week] = text;
 roomData.subMeta[myNick][week] = { status: 'submitted', chars, submittedAt: Date.now() };
 markUpdatedAndSync(makeSubTextKey(myNick, week), text, { isEdit: true, explicitEmpty: false });
 markUpdatedAndSync(makeSubMetaKey(myNick, week), roomData.subMeta[myNick][week]);
+if (week === 12) publishUnlockedFreeWeeks(myNick);
 openBoxKeys.delete(`me:${week}`);
 await persistAppState();
 await pushMetaToFirestore(0);
@@ -8336,15 +8492,33 @@ renderSubmissionStatus();
 await promptChunkFinalize(chunkIdx);
 }
 
+function publishUnlockedFreeWeeks(nick) {
+if (!nick || !isWeek12Submitted(nick)) return;
+const metaMap = roomData.subMeta[nick] || {};
+[1, 2].forEach((w) => {
+if (!metaMap[w] || metaMap[w].status !== 'submitted') return;
+const txt = (roomData.subText[nick] && roomData.subText[nick][w]) || '';
+if (txt) {
+markUpdatedAndSync(makeSubTextKey(nick, w), txt, { isEdit: true, explicitEmpty: false });
+}
+});
+}
+
 async function promptChunkFinalize(chunkIdx) {
 const weeks = getChunkWeeks(chunkIdx);
 const metaMap = roomData.subMeta[myNick] || {};
 const submittedWeeks = weeks.filter((w) => metaMap[w] && metaMap[w].status === 'submitted');
 const sumChars = submittedWeeks.reduce((acc, w) => acc + countManuscriptChars((roomData.subText[myNick] && roomData.subText[myNick][w]) || ''), 0);
 
+const hasPublicInChunk = submittedWeeks.some((w) => !isFreeLengthWeek(w));
+const isHiddenFreeChunk = chunkIdx === 0 && !isWeek12Submitted(myNick);
 const msg = (chunkIdx > 0 && submittedWeeks.length === 4)
 ? '40매 분량 원고는 상대방에게 보입니다.\n이대로 제출하시겠습니까?'
-: '제출한 원고는 상대방에게 보입니다.\n이대로 제출하시겠습니까?';
+: (isHiddenFreeChunk
+? (hasPublicInChunk
+? '3~4주차 원고는 상대방에게 보입니다.\n1~2주차는 12주차 제출 후 공개됩니다.\n이대로 제출하시겠습니까?'
+: '1~2주차 원고는 12주차 제출 후 상대방에게 공개됩니다.\n이대로 제출하시겠습니까?')
+: '제출한 원고는 상대방에게 보입니다.\n이대로 제출하시겠습니까?');
 const sub = `제출 ${submittedWeeks.length}주 · 현재 합계 ${(sumChars / CHARS_PER_PAGE).toFixed(1)}매`;
 
 const choice = await showChunkConfirm(`${weeks[0]}~${weeks[3]}주차`, msg, sub);
@@ -8361,11 +8535,12 @@ ensureUserBuckets(nick);
 roomData.chunkFinal[nick][chunkIdx] = true;
 markUpdatedAndSync(makeChunkFinalKey(nick, chunkIdx), true);
 
-// 제출 완료된 주차의 원고만 상대방에게 P2P로 공개 전송 (서버 미전송)
+// 공개 조건을 충족한 제출 원고만 상대방에게 P2P로 전송 (1~2주차는 12주차 제출 전까지 제외)
 const weeks = getChunkWeeks(chunkIdx);
 const metaMap = roomData.subMeta[nick] || {};
 weeks.forEach((w) => {
 if (!metaMap[w] || metaMap[w].status !== 'submitted') return;
+if (!isWeekTextPublic(nick, w)) return;
 const txt = (roomData.subText[nick] && roomData.subText[nick][w]) || '';
 if (txt) {
 markUpdatedAndSync(makeSubTextKey(nick, w), txt, { isEdit: true, explicitEmpty: false });
@@ -8389,10 +8564,10 @@ if (w < 1 || w > 12) continue;
 const m = roomData.subMeta[nick][w];
 if (!m || !m.status || m.status === 'draft') {
 const txt = (roomData.subText[nick] && roomData.subText[nick][w]) || '';
-const chars = countManuscriptChars(txt);
-const nextMeta = chars > 0
+const chars = isDefaultWeekTemplate(w, txt) ? 0 : countManuscriptChars(txt);
+const nextMeta = (!isFreeLengthWeek(w) && chars > 0)
 ? { status: 'partial', chars, submittedAt: Date.now() }
-: { status: 'missed', chars: 0, submittedAt: Date.now() };
+: { status: 'missed', chars, submittedAt: Date.now() };
 roomData.subMeta[nick][w] = nextMeta;
 if (nick === myNick) markUpdatedAndSync(makeSubMetaKey(nick, w), nextMeta);
 }
@@ -8407,6 +8582,7 @@ roomData.chunkFinal[nick][c] = true;
 if (nick === myNick) {
 markUpdatedAndSync(makeChunkFinalKey(nick, c), true);
 submittedWs.forEach((wk) => {
+if (!isWeekTextPublic(nick, wk)) return;
 const t = (roomData.subText[nick] && roomData.subText[nick][wk]) || '';
 if (t) markUpdatedAndSync(makeSubTextKey(nick, wk), t, { isEdit: true, explicitEmpty: false });
 });

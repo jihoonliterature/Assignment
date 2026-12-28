@@ -1,4 +1,4 @@
-const CACHE_NAME = 'assignment-v1.4';
+const CACHE_NAME = 'assignment-v1.5';
 
 const CORE_ASSETS = [
   './',

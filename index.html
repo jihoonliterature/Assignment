@@ -3204,6 +3204,9 @@ let fsLastAppliedSig = '';
 let fsPushInFlight = false;
 let fsPushQueued = false;
 let fsPushTimer = null;
+let fsPushGen = 0;
+let fsQuotaExceeded = false;
+let fsRecentPushTimes = [];
 let hasUnsyncedMetaChanges = false;
 let lastFsPullAt = 0;
 let initialMetaHydrated = false;
@@ -4605,17 +4608,21 @@ fieldVectors[key] = vc;
 return vc;
 }
 
-function isRemoteNewerMeta(key, localTs, remoteTs, remoteVC) {
+function isRemoteNewerMeta(key, localTs, remoteTs, remoteVC, localVal, remoteVal) {
 const lVC = cloneVC(fieldVectors[key]);
 const rVC = cloneVC(remoteVC);
 if (!isEmptyVC(lVC) && !isEmptyVC(rVC)) {
 const cmp = compareVC(lVC, rVC);
 if (cmp === -1) return true;
 if (cmp === 1) return false;
-if (cmp === 0) return remoteTs > localTs;
+if (cmp === 0) {
+if (remoteTs !== localTs) return remoteTs > localTs;
+return JSON.stringify(remoteVal) > JSON.stringify(localVal);
+}
 }
 if (!localTs) return true;
-return remoteTs > localTs;
+if (remoteTs !== localTs) return remoteTs > localTs;
+return JSON.stringify(remoteVal) > JSON.stringify(localVal);
 }
 
 function getNextLogicalTimestamp() {
@@ -5389,25 +5396,28 @@ fieldTimestamps[k] = ts;
 if (forceBump) bumpFieldVector(k);
 return ts;
 };
+const putIfNeeded = (k, val, explicitEmpty = false, baseVal = null) => {
+if (!forceBump && localStateStore[k]) return;
+localStateStore[k] = makeSyncEntry(k, val, prep(k), true, explicitEmpty, baseVal);
+};
 
 if (roomData.createdAt) {
-localStateStore['meta:created_at'] = makeSyncEntry('meta:created_at', roomData.createdAt, prep('meta:created_at'), true, false, null);
+putIfNeeded('meta:created_at', roomData.createdAt, false, null);
 }
 if (roomData.members && roomData.members.length > 0) {
-localStateStore['meta:members'] = makeSyncEntry('meta:members', [...roomData.members], prep('meta:members'), true, false, null);
+putIfNeeded('meta:members', [...roomData.members], false, null);
 }
 if (Array.isArray(roomData.nickRenames) && roomData.nickRenames.length > 0) {
-localStateStore['meta:nick_renames'] = makeSyncEntry('meta:nick_renames', [...roomData.nickRenames], prep('meta:nick_renames'), true, false, null);
+putIfNeeded('meta:nick_renames', [...roomData.nickRenames], false, null);
 }
 if (roomData.goal) {
-const g = normalizeGoal(roomData.goal);
-localStateStore['meta:goal'] = makeSyncEntry('meta:goal', g, prep('meta:goal'), true, false, null);
+putIfNeeded('meta:goal', normalizeGoal(roomData.goal), false, null);
 }
 if (roomData.week1Deadline) {
-localStateStore['meta:week1_deadline'] = makeSyncEntry('meta:week1_deadline', roomData.week1Deadline, prep('meta:week1_deadline'), true, false, null);
+putIfNeeded('meta:week1_deadline', roomData.week1Deadline, false, null);
 }
 if (fieldTimestamps['meta:active_week'] || roomData.activeWeek !== 1 || forceBump) {
-localStateStore['meta:active_week'] = makeSyncEntry('meta:active_week', roomData.activeWeek, prep('meta:active_week'), true, false, null);
+putIfNeeded('meta:active_week', roomData.activeWeek, false, null);
 }
 
 Object.keys(roomData.chunkFinal || {}).forEach((nick) => {
@@ -5415,7 +5425,7 @@ for (let c = 0; c < 3; c++) {
 const val = Boolean(roomData.chunkFinal[nick] && roomData.chunkFinal[nick][c]);
 const k = makeChunkFinalKey(nick, c);
 if (val || fieldTimestamps[k]) {
-localStateStore[k] = makeSyncEntry(k, val, prep(k), true, false, null);
+putIfNeeded(k, val, false, null);
 }
 }
 });
@@ -5425,7 +5435,7 @@ for (let w = 1; w <= 12; w++) {
 const m = roomData.subMeta[nick] && roomData.subMeta[nick][w];
 const k = makeSubMetaKey(nick, w);
 if (m || fieldTimestamps[k]) {
-localStateStore[k] = makeSyncEntry(k, m || null, prep(k), true, !m, null);
+putIfNeeded(k, m || null, !m, null);
 }
 }
 });
@@ -5435,7 +5445,7 @@ for (let w = 1; w <= 12; w++) {
 const txt = (roomData.subText[nick] && roomData.subText[nick][w]) || '';
 const k = makeSubTextKey(nick, w);
 if (txt || explicitDeleteFlags[k] || fieldTimestamps[k]) {
-localStateStore[k] = makeSyncEntry(k, txt, prep(k), true, txt.trim() === '' && Boolean(explicitDeleteFlags[k]), syncBaseValues[k] ?? txt);
+putIfNeeded(k, txt, txt.trim() === '' && Boolean(explicitDeleteFlags[k]), syncBaseValues[k] ?? txt);
 }
 }
 });
@@ -5444,7 +5454,7 @@ Object.keys(roomData.calItems || {}).forEach((id) => {
 const item = roomData.calItems[id];
 if (!item) return;
 const k = `cal:${id}`;
-localStateStore[k] = makeSyncEntry(k, item, prep(k), true, Boolean(item.deleted), null);
+putIfNeeded(k, item, Boolean(item.deleted), null);
 });
 
 // v 확정된 추가 과제만 동기화 저장소에 반영
@@ -5455,7 +5465,7 @@ if (!task || !isExtraTaskConfirmed(task)) {
 delete localStateStore[k];
 return;
 }
-localStateStore[k] = makeSyncEntry(k, task, prep(k), true, Boolean(task.deleted), null);
+putIfNeeded(k, task, Boolean(task.deleted), null);
 });
 
 Object.keys(roomData.extraSubs || {}).forEach((nick) => {
@@ -5468,16 +5478,16 @@ if (!sub) return;
 const mk = makeExtraSubMetaKey(nick, tid);
 const tk = makeExtraSubTextKey(nick, tid);
 const txtVal = String(sub.text || '');
-const prevChars = Number(localStateStore[mk] && localStateStore[mk].v && localStateStore[mk].v.chars) || 0;
-const textChars = countManuscriptChars(txtVal);
+if (sub.submitted || fieldTimestamps[mk]) {
 const metaVal = {
 submitted: Boolean(sub.submitted),
 submittedAt: Number(sub.submittedAt) || 0,
-chars: textChars > 0 ? textChars : (sub.submitted ? prevChars : 0)
+chars: Number(sub.chars) || (sub.submitted ? countManuscriptChars(txtVal) : 0)
 };
-localStateStore[mk] = makeSyncEntry(mk, metaVal, prep(mk), true, false, null);
+putIfNeeded(mk, metaVal, false, null);
+}
 if (txtVal || explicitDeleteFlags[tk] || fieldTimestamps[tk]) {
-localStateStore[tk] = makeSyncEntry(tk, txtVal, prep(tk), true, txtVal.trim() === '' && Boolean(explicitDeleteFlags[tk]), syncBaseValues[tk] ?? txtVal);
+putIfNeeded(tk, txtVal, txtVal.trim() === '' && Boolean(explicitDeleteFlags[tk]), syncBaseValues[tk] ?? txtVal);
 }
 });
 });
@@ -5544,6 +5554,7 @@ return rank(a) - rank(b);
 
 let anyDataChanged = false;
 let anyMetaChanged = false;
+let anyServerMetaChanged = false;
 let anyDeferred = false;
 let needMetaPush = false;
 let needRenderGoal = false;
@@ -5579,9 +5590,11 @@ if (!Array.isArray(remVal)) return;
 const sorted = [...remVal]
 .filter((r) => r && r.id && r.from && r.to)
 .sort((a, b) => (Number(a.ts) || 0) - (Number(b.ts) || 0));
+let renamedAny = false;
 sorted.forEach((r) => {
 if (!appliedRenameIds.has(r.id)) {
 if (applyNickRenameLocal(r.from, r.to, r.id)) {
+renamedAny = true;
 anyDataChanged = true;
 needRenderAssign = true;
 needRenderExtra = true;
@@ -5591,7 +5604,10 @@ needRenderStatus = true;
 });
 fieldTimestamps[key] = Math.max(locTs, remTs);
 fieldVectors[key] = mergeVC(fieldVectors[key], remVC);
+if (renamedAny) {
 anyMetaChanged = true;
+anyServerMetaChanged = true;
+}
 localStateStore[key] = makeSyncEntry(key, [...(roomData.nickRenames || [])], fieldTimestamps[key], true, false, null);
 return;
 }
@@ -5648,7 +5664,6 @@ const removedMembers = (cmp === -1)
 
 fieldTimestamps[key] = Math.max(locTs, remTs);
 fieldVectors[key] = mergeVC(fieldVectors[key], remVC);
-anyMetaChanged = true;
 if (JSON.stringify(next) !== JSON.stringify(roomData.members)) {
 roomData.members = next;
 removedMembers.forEach((rmNick) => {
@@ -5667,6 +5682,8 @@ delete preservedHiddenExtraTextEntries[tk];
 });
 next.forEach(ensureUserBuckets);
 anyDataChanged = true;
+anyMetaChanged = true;
+anyServerMetaChanged = true;
 needRenderAssign = true;
 needRenderExtra = true;
 needRenderStatus = true;
@@ -5681,6 +5698,14 @@ needMetaPush = true;
 } else {
 localStateStore[key] = makeSyncEntry(key, next, fieldTimestamps[key], true, false, null);
 }
+} else if (source === 'firestore' && JSON.stringify(next) !== JSON.stringify(cleanRem)) {
+const mTs = getNextLogicalTimestamp();
+const mVC = bumpFieldVector(key);
+fieldTimestamps[key] = mTs;
+localStateStore[key] = makeSyncEntry(key, next, mTs, true, false, null, mVC);
+needMetaPush = true;
+} else if (localStateStore[key]) {
+localStateStore[key] = makeSyncEntry(key, next, fieldTimestamps[key], true, false, null);
 }
 return;
 }
@@ -5768,7 +5793,7 @@ return;
 delete preservedHiddenExtraTextEntries[key];
 ensureUserBuckets(nick);
 if (!roomData.extraSubs[nick][taskId]) {
-roomData.extraSubs[nick][taskId] = { text: '', submitted: false, submittedAt: 0 };
+roomData.extraSubs[nick][taskId] = { text: '', submitted: false, submittedAt: 0, chars: 0 };
 }
 const localStr = roomData.extraSubs[nick][taskId].text || '';
 const remStr = typeof remVal === 'string' ? remVal : '';
@@ -5821,10 +5846,15 @@ needMetaPush = true;
 return;
 }
 
-// 3. 구조화 메타데이터 (버전 벡터 우선)
-if (!isRemoteNewerMeta(key, locTs, remTs, remVC)) {
+// 3. 구조화 메타데이터 (버전 벡터 우선 · 동시 충돌 시 단일 승자 수렴)
+const locVal = localStateStore[key] ? localStateStore[key].v : undefined;
+if (!isRemoteNewerMeta(key, locTs, remTs, remVC, locVal, remVal)) {
 fieldVectors[key] = mergeVC(fieldVectors[key], remVC);
 if (source === 'firestore' && localStateStore[key] && JSON.stringify(localStateStore[key].v) !== JSON.stringify(remVal)) {
+const winTs = getNextLogicalTimestamp();
+const winVC = bumpFieldVector(key);
+fieldTimestamps[key] = winTs;
+localStateStore[key] = makeSyncEntry(key, localStateStore[key].v, winTs, true, Boolean(localStateStore[key].x), null, winVC);
 needMetaPush = true;
 }
 return;
@@ -5832,6 +5862,9 @@ return;
 fieldTimestamps[key] = Math.max(locTs, remTs);
 fieldVectors[key] = mergeVC(fieldVectors[key], remVC);
 anyMetaChanged = true;
+if (!isP2PTextKey(key) && JSON.stringify(locVal) !== JSON.stringify(remVal)) {
+anyServerMetaChanged = true;
+}
 
 if (key === 'meta:created_at') {
 const v = Number(remVal) || 0;
@@ -5839,6 +5872,8 @@ if (v > 0 && (!roomData.createdAt || v < roomData.createdAt)) {
 roomData.createdAt = v;
 anyDataChanged = true;
 }
+localStateStore[key] = makeSyncEntry(key, roomData.createdAt || v, fieldTimestamps[key], true, remExplicitEmpty, null);
+return;
 } else if (key === 'meta:goal' && remVal && typeof remVal === 'object') {
 roomData.goal = normalizeGoal(remVal);
 anyDataChanged = true;
@@ -5949,11 +5984,12 @@ needRenderExtra = true;
 needRenderStatus = true;
 }
 } else if (typeof remVal === 'object') {
-const cur = roomData.extraSubs[parsed.nick][parsed.taskId] || { text: '', submitted: false, submittedAt: 0 };
+const cur = roomData.extraSubs[parsed.nick][parsed.taskId] || { text: '', submitted: false, submittedAt: 0, chars: 0 };
 roomData.extraSubs[parsed.nick][parsed.taskId] = {
 text: cur.text || '',
 submitted: Boolean(remVal.submitted),
-submittedAt: Number(remVal.submittedAt) || 0
+submittedAt: Number(remVal.submittedAt) || 0,
+chars: Number(remVal.chars) || 0
 };
 anyDataChanged = true;
 needRenderExtra = true;
@@ -6025,7 +6061,7 @@ if (document.getElementById('modal-archive').classList.contains('open')) renderA
 }
 if (needRenderStatus || needRenderAssign || needRenderExtra) renderSubmissionStatus();
 if (Object.keys(pendingDeltaQueue).length > 0) scheduleDebouncedDeltaBroadcast();
-if (source === 'p2p' && anyMetaChanged && !options.skipFsPush) {
+if (source === 'p2p' && anyServerMetaChanged && !options.skipFsPush) {
 hasUnsyncedMetaChanges = true;
 scheduleFirestoreMetaPush();
 }
@@ -6138,8 +6174,16 @@ const existing = window.firebase.apps.filter((a) => a.name === appName)[0];
 return existing || window.firebase.initializeApp(cfg, appName);
 }
 
+function isFirestoreQuotaError(err) {
+if (!err) return false;
+const code = String(err.code || '').toLowerCase();
+const msg = String(err.message || '').toLowerCase();
+return code === 'resource-exhausted' || msg.includes('quota') || msg.includes('resource-exhausted');
+}
+
 function stopFirestoreMetaSync() {
 fsConnectSeq++;
+fsPushGen++;
 if (fsPushTimer) {
 clearTimeout(fsPushTimer);
 fsPushTimer = null;
@@ -6150,8 +6194,10 @@ fsUnsubscribe = null;
 }
 fsMetaReady = false;
 fsConnected = false;
+fsQuotaExceeded = false;
 fsPushInFlight = false;
 fsPushQueued = false;
+fsRecentPushTimes = [];
 }
 
 // 참가 화면에서 호스트가 오프라인이어도 Firestore 메타데이터로 기존 방·멤버 확인
@@ -6237,33 +6283,48 @@ return { needMetaPush: false };
 const res = processIncomingEntries(plain.entries, rawEnv.by, rawEnv.nick || '', { source: 'firestore' });
 fsLastAppliedSig = sig;
 fsConnected = true;
+fsQuotaExceeded = false;
 updateSyncStatusUI();
 
 if (!options.skipPush && (res.needMetaPush || hasUnsyncedMetaChanges)) {
-await pushMetaToFirestore(0);
+hasUnsyncedMetaChanges = true;
+scheduleFirestoreMetaPush(1500);
 }
 return res;
 }
 
-function scheduleFirestoreMetaPush() {
-if (!isInRoom || isProbeOnlyMode || !fsMetaReady) return;
+function scheduleFirestoreMetaPush(delayMs = 2200) {
+if (!isInRoom || isProbeOnlyMode || !fsMetaReady || fsQuotaExceeded) return;
 if (fsPushTimer) clearTimeout(fsPushTimer);
 fsPushTimer = setTimeout(() => {
 fsPushTimer = null;
 pushMetaToFirestore(0);
-}, 500);
+}, delayMs);
 }
 
 async function pushMetaToFirestore(retryCount = 0, opts = {}) {
 const allowWhileLeaving = Boolean(opts.allowWhileLeaving);
 if ((!isInRoom && !allowWhileLeaving) || (isLeavingRoom && !allowWhileLeaving) || isProbeOnlyMode) return false;
 if (!fsApp || !currentFsDocId || !currentCryptoKey) return false;
+if (fsQuotaExceeded && !allowWhileLeaving) return false;
 
 if (fsPushInFlight && !allowWhileLeaving) {
 fsPushQueued = true;
 return false;
 }
+
+// 무한 루프 차단기: 30초 내 12회 이상 연속 푸시 시 30초 냉각
+const nowMs = Date.now();
+fsRecentPushTimes = fsRecentPushTimes.filter((t) => nowMs - t < 30000);
+if (!allowWhileLeaving && fsRecentPushTimes.length >= 12) {
+hasUnsyncedMetaChanges = true;
+scheduleFirestoreMetaPush(30000);
+return false;
+}
+fsRecentPushTimes.push(nowMs);
+
 fsPushInFlight = true;
+const myGen = ++fsPushGen;
 const targetDocId = currentFsDocId;
 
 try {
@@ -6276,8 +6337,8 @@ updatedAt: Date.now()
 };
 const pushTs = getNextLogicalTimestamp();
 const env = await encryptSyncObject(payload);
-if (!env || targetDocId !== currentFsDocId) {
-fsPushInFlight = false;
+if (!env || targetDocId !== currentFsDocId || myGen !== fsPushGen) {
+if (myGen === fsPushGen) fsPushInFlight = false;
 return false;
 }
 env.by = getOrCreateDeviceId();
@@ -6286,7 +6347,7 @@ env.ts = pushTs;
 
 const dbFs = fsApp.firestore();
 const docRef = dbFs.collection(FS_META_COLLECTION).doc(targetDocId);
-const res = await dbFs.runTransaction(async (tx) => {
+const txPromise = dbFs.runTransaction(async (tx) => {
 const snap = await tx.get(docRef);
 const serverData = snap.exists ? snap.data() : null;
 const serverRev = (serverData && Number(serverData.rev)) ? Number(serverData.rev) : 0;
@@ -6301,13 +6362,23 @@ const finalEnv = { ...env, rev: nextRev };
 tx.set(docRef, finalEnv);
 return { conflict: false, rev: nextRev, ts: finalEnv.ts };
 });
+const timeoutPromise = new Promise((_, reject) => {
+setTimeout(() => {
+const e = new Error('tx-timeout');
+e.code = 'timeout';
+reject(e);
+}, 15000);
+});
+const res = await Promise.race([txPromise, timeoutPromise]);
 
+if (myGen !== fsPushGen) return false;
 fsPushInFlight = false;
 if (targetDocId !== currentFsDocId) return false;
 
 if (res && res.conflict && res.serverData) {
 await applyFirestoreMetaEnvelope(res.serverData, { skipPush: true, force: true });
-if (retryCount < 3 && isInRoom && !isLeavingRoom && targetDocId === currentFsDocId) {
+if (retryCount < 2 && isInRoom && !isLeavingRoom && targetDocId === currentFsDocId) {
+await new Promise((r) => setTimeout(r, 450));
 return pushMetaToFirestore(retryCount + 1, opts);
 }
 return false;
@@ -6317,25 +6388,33 @@ if (res && !res.conflict) {
 fsLastServerRev = res.rev;
 fsLastAppliedSig = `${env.by}:${res.ts}:${res.rev}`;
 fsConnected = true;
+fsQuotaExceeded = false;
 if (!fsPushQueued) hasUnsyncedMetaChanges = false;
 updateSyncStatusUI();
 }
 
 if (fsPushQueued && isInRoom && !isLeavingRoom && targetDocId === currentFsDocId) {
 fsPushQueued = false;
-return pushMetaToFirestore(0);
+scheduleFirestoreMetaPush(1200);
 }
 return true;
-} catch (_) {
-fsPushInFlight = false;
+} catch (err) {
+if (myGen === fsPushGen) fsPushInFlight = false;
+if (isFirestoreQuotaError(err)) {
+fsQuotaExceeded = true;
+fsConnected = false;
+updateSyncStatusUI();
+showFooterNotice('서버 무료 한도를 초과했습니다 (P2P만 동작)');
+}
 return false;
 }
 }
 
 async function pullLatestMetaFromFirestore(force = false) {
 if (!isInRoom || isLeavingRoom || isProbeOnlyMode || !fsApp || !currentFsDocId || !currentCryptoKey || !fsMetaReady) return;
+if (!force && fsQuotaExceeded) return;
 const now = Date.now();
-if (!force && (now - lastFsPullAt < 2200)) return;
+if (!force && (now - lastFsPullAt < 30000)) return;
 lastFsPullAt = now;
 
 try {
@@ -6353,7 +6432,13 @@ if (hasUnsyncedMetaChanges) await pushMetaToFirestore(0);
 return;
 }
 await applyFirestoreMetaEnvelope(data, { force });
-} catch (_) {}
+} catch (err) {
+if (isFirestoreQuotaError(err)) {
+fsQuotaExceeded = true;
+fsConnected = false;
+updateSyncStatusUI();
+}
+}
 }
 
 async function startFirestoreMetaSync(forcePushAfterMerge = false) {
@@ -6417,6 +6502,7 @@ let isFirstSnap = true;
 fsUnsubscribe = docRef.onSnapshot((doc) => {
 if (mySeq !== fsConnectSeq || !isInRoom || isLeavingRoom) return;
 fsConnected = true;
+fsQuotaExceeded = false;
 if (isFirstSnap) {
 isFirstSnap = false;
 if (doc.exists) {
@@ -6432,23 +6518,25 @@ return;
 }
 if (!doc.exists) {
 if (roomData.members && roomData.members.length > 0) {
-pushMetaToFirestore(0);
+scheduleFirestoreMetaPush(1500);
 }
 updateSyncStatusUI();
 return;
 }
 applyFirestoreMetaEnvelope(doc.data(), { force: false });
-}, () => {
+}, (err) => {
 if (mySeq !== fsConnectSeq) return;
 fsConnected = false;
+if (isFirestoreQuotaError(err)) fsQuotaExceeded = true;
 updateSyncStatusUI();
 });
 
 updateSyncStatusUI();
 return true;
-} catch (_) {
+} catch (err) {
 if (mySeq !== fsConnectSeq) return false;
 fsConnected = false;
+if (isFirestoreQuotaError(err)) fsQuotaExceeded = true;
 finishHydrationFallback();
 updateSyncStatusUI();
 return false;
@@ -7209,6 +7297,12 @@ updatePresenceBadges();
 const dot = document.getElementById('sync-dot');
 const text = document.getElementById('sync-status-text');
 if (!dot || !text) return;
+
+if (fsQuotaExceeded) {
+dot.className = hasOtherNickConnected() ? 'sync-dot connected' : 'sync-dot';
+text.textContent = hasOtherNickConnected() ? '연결됨 (P2P · 서버 한도 초과)' : '서버 한도 초과 · P2P 대기';
+return;
+}
 
 // 서로 다른 닉네임이 P2P 연결되었을 때 '연결됨', 서버만 연결 시 '서버 동기화 · P2P 대기'
 if (hasOtherNickConnected()) {
@@ -10064,7 +10158,8 @@ triggerEl || document.querySelector(`.extra-task-panel[data-extra-id="${CSS.esca
 const sub = {
 text,
 submitted: true,
-submittedAt: Date.now()
+submittedAt: Date.now(),
+chars: countManuscriptChars(text)
 };
 roomData.extraSubs[myNick][taskId] = sub;
 
